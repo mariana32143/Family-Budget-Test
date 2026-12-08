@@ -468,4 +468,19 @@ assert.ok(html.includes('id="retryGoogleSetupBtn"'));
 assert.ok(html.includes('accountBusy||!accountClient'));
 assert.ok(!html.includes('getAnalytics('));
 
+
+const fullCategories=vm.runInNewContext(between('    const CATEGORIES =', '    const EXTRA_INCOME_CATEGORIES')+'\nCATEGORIES');
+assert.equal(fullCategories.length,20);
+assert.equal(new Set(fullCategories.map(c=>c.id)).size,20);
+assert.equal(fullCategories.at(-1).id,'other');
+const addedCategoryIds=["clothing","furniture","appliances","household","beauty","repair","education","pets","gifts","travel","children","sports"];
+const expandedCategoryVM=vm.createContext({CATEGORIES:fullCategories});
+vm.runInContext(financialFunctions+between('    function normalizeCategoryLimits(', '    function renderCategoryLimits('),expandedCategoryVM);
+for(const id of addedCategoryIds){
+  assert.equal(vm.runInContext('normalizeExpenseCategory('+JSON.stringify(id)+')',expandedCategoryVM),id);
+  assert.equal(vm.runInContext('normalizeCategoryLimits({'+JSON.stringify(id)+':150})['+JSON.stringify(id)+']',expandedCategoryVM),150);
+  assert.equal(vm.runInContext('categoryLimitStats({bills:[{category:'+JSON.stringify(id)+',amount:35,paid:true}],categoryLimits:{'+JSON.stringify(id)+':150}},'+JSON.stringify(id)+').left',expandedCategoryVM),115);
+}
+assert.equal(vm.runInContext("normalizeExpenseCategory('saving:goal_1')",expandedCategoryVM),'saving:goal_1');
+
 console.log('App validation passed');
