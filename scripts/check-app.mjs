@@ -302,4 +302,20 @@ assert.ok(html.includes('getUserMedia'));
 assert.ok(html.includes('worker.recognize(image)'));
 assert.ok(html.includes('joinBudgetLinkBtn'));
 
+
+const cloudCreate=vm.runInNewContext(between('    function reusableCloudProjects(', '    function refreshNewBudgetCloudOptions(')+'\n({reusableCloudProjects,newBudgetCloudSettings})');
+const reusableConfig={projectId:'test-project',apiKey:'example'};
+const reusableSettings={a:{config:reusableConfig,secret:'old',joinOnly:false},b:{config:reusableConfig,secret:'other',joinOnly:false},c:{config:{projectId:'pending',apiKey:'example'},joinOnly:true}};
+const reusableProjects=cloudCreate.reusableCloudProjects([{id:'a'},{id:'b'},{id:'c'},{id:'d'}],id=>reusableSettings[id]);
+assert.equal(reusableProjects.size,1);
+const createdCloud=cloudCreate.newBudgetCloudSettings('f'.repeat(64),reusableProjects.get('test-project'));
+assert.equal(createdCloud.secret,'f'.repeat(64));
+assert.equal(createdCloud.joinOnly,false);
+assert.equal(createdCloud.config.projectId,'test-project');
+assert.notEqual(createdCloud.config,reusableConfig);
+assert.equal(cloudCreate.newBudgetCloudSettings('bad',reusableConfig),null);
+assert.equal(cloudCreate.newBudgetCloudSettings('f'.repeat(64),null),null);
+assert.ok(html.includes('if(newSettings)saveCloudSettings(newSettings,newSpace.id)'));
+assert.ok(html.includes('Дождитесь первой успешной синхронизации'));
+
 console.log('App validation passed');
