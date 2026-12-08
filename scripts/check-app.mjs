@@ -456,4 +456,16 @@ assert.ok(html.includes("accountWorkspace=null;\n      spacesStore=loadSpacesSto
 assert.ok(html.includes("getDocsFromServer(api.collection(accountClient.db,'users',uid,'personalBudgets'))"));
 assert.ok(html.includes("localStorage.getItem(budgetStorageKey(SPACES_STORE_KEY))"));
 
+
+const builtInAccountConfig=vm.runInNewContext(between('    const ACCOUNT_PROJECT_ID=', '    let accountInitFailed=')+between('    function normalizeAccountConfig(', '    function accountIdentityMatches(')+'\nreadAccountConfig()');
+assert.equal(builtInAccountConfig.projectId,'test-21c3d');
+assert.equal(builtInAccountConfig.authDomain,'test-21c3d.firebaseapp.com');
+assert.ok(builtInAccountConfig.apiKey.startsWith('AIza'));
+assert.ok(builtInAccountConfig.appId.startsWith('1:'));
+assert.ok(!html.includes('id="accountConfigInput"'));
+assert.ok(!html.includes('id="accountSetupPanel"'));
+assert.ok(html.includes('id="retryGoogleSetupBtn"'));
+assert.ok(html.includes('accountBusy||!accountClient'));
+assert.ok(!html.includes('getAnalytics('));
+
 console.log('App validation passed');
