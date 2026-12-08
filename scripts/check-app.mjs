@@ -360,4 +360,18 @@ assert.ok(html.includes('setInterval(refreshCloudFromServer,8000)'));
 assert.ok(html.includes("window.addEventListener('focus',refreshCloudFromServer)"));
 assert.ok(html.includes('clearInterval(cloudRefreshTimer)'));
 
+
+const legacyCopy=vm.runInNewContext(between('    function buildLegacyBudgetCopy(', '    function downloadBudgetBackup(')+'\nbuildLegacyBudgetCopy',{sanitizeSpace:raw=>raw});
+const legacyOriginal={id:'old',name:'Семья',roomCode:'old-secret',bills:[{title:'Тест',amount:42}],incomeCombined:500};
+const legacyRestored=legacyCopy(legacyOriginal,()=> 'a'.repeat(64));
+assert.notEqual(legacyRestored.id,legacyOriginal.id);
+assert.equal(legacyRestored.roomCode,'a'.repeat(64));
+assert.equal(legacyRestored.bills[0].amount,42);
+assert.equal(legacyRestored.incomeCombined,500);
+assert.equal(legacyOriginal.roomCode,'old-secret');
+assert.throws(()=>legacyCopy({},()=> 'a'.repeat(64)));
+assert.ok(!html.includes('getCleanHtmlForExport'));
+assert.ok(!html.includes('document.documentElement.cloneNode(true)'));
+assert.ok(html.includes('id="devPanelContent" class="hidden'));
+
 console.log('App validation passed');
