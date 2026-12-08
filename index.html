@@ -426,17 +426,19 @@
             <div>
               <div class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
                 <span>🎁</span>
-                <span>Дополнительные доходы</span>
+                <span>Поступления за месяц</span>
                 <span id="extraIncomeTotalBadge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">+0 ₴</span>
               </div>
-              <p class="text-[11px] text-slate-400 mt-0.5">Помощь от мамы, подарки, премии</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Зарплата частями, аванс, подарки, премии</p>
             </div>
             <button type="button" id="openAddExtraIncomeBtn" class="ripple-btn shrink-0 px-3 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-xs font-bold">
-              + Доп. доход
+              + Доход
             </button>
           </div>
 
-          <div id="extraIncomeList" class="space-y-2"><div class="text-xs text-slate-400 py-1">Пока нет дополнительных поступлений в этом месяце</div></div>
+          <button type="button" id="addSalaryIncomeBtn" class="feature-button primary">+ Зарплата / аванс</button>
+          <p class="feature-hint">Вносите каждую выплату отдельно. Суммы выше оставьте только для дохода, который не записан здесь.</p>
+          <div id="extraIncomeList" class="space-y-2"><div class="text-xs text-slate-400 py-1">Пока нет отдельных поступлений в этом месяце</div></div>
         </div>
       </div>
 
@@ -772,13 +774,13 @@
     <section id="tab-goals" class="hidden space-y-4">
       <section class="feature-card">
         <div class="feature-between"><h2 class="feature-title">🎯 Финансовые цели</h2><button type="button" id="newSavingsGoalBtn" class="feature-button">+ Цель</button></div>
-        <p class="feature-hint">Накопления учитываются отдельно. Пополнение цели само по себе не списывает деньги из бюджета.</p>
+        <p class="feature-hint">Цели появляются в категориях расходов. Оплаченный взнос уменьшает свободный остаток и увеличивает накопления один раз. Начальные накопления не списываются повторно.</p>
         <div id="savingsGoalList" class="space-y-2"></div>
       </section>
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0 RC2.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0 RC3.</p></div>
       <section class="feature-card">
         <h2 class="feature-title">⚙️ Оформление</h2>
         <label class="feature-hint" for="themePreferenceSelect">Тема приложения (на этом устройстве)</label>
@@ -1136,14 +1138,14 @@
     <div class="bottom-sheet max-w-xl mx-auto" role="dialog" aria-modal="true" aria-labelledby="extraIncomeSheetTitle">
       <div class="w-10 h-1.5 bg-slate-200 rounded-full mx-auto mb-4"></div>
       <div class="flex items-center justify-between mb-4">
-        <h3 id="extraIncomeSheetTitle" class="text-lg font-extrabold text-slate-900">Дополнительный доход</h3>
+        <h3 id="extraIncomeSheetTitle" class="text-lg font-extrabold text-slate-900">Добавить поступление</h3>
         <button type="button" id="closeExtraIncomeSheetBtn" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
       </div>
 
       <form id="extraIncomeForm" class="space-y-3.5">
         <div>
           <label for="extraIncomeSourceInput" class="block text-xs font-bold text-slate-700 mb-1">От кого или за что поступление</label>
-          <input type="text" id="extraIncomeSourceInput" required="" placeholder="Например: Мама дала денег, Подарок" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:border-emerald-500">
+          <input type="text" id="extraIncomeSourceInput" required="" placeholder="Например: Аванс, Зарплата, Подарок" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:border-emerald-500">
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1294,6 +1296,7 @@
     ];
 
     const EXTRA_INCOME_CATEGORIES = [
+      { id: 'salary', label: 'Зарплата / аванс', icon: '💼' },
       { id: 'mom', label: 'От мамы / семьи', icon: '👩‍👧' },
       { id: 'gift', label: 'Подарок', icon: '🎁' },
       { id: 'bonus', label: 'Премия / подработка', icon: '🏆' },
@@ -1397,9 +1400,9 @@
               id: String(b.id || `bill_${idx}_${Date.now()}`),
               title: String(b.title || 'Расход').trim() || 'Расход',
               amount: normalizeMoney(b.amount),
-              category: CATEGORIES.some(c => c.id === b.category) ? b.category : 'other',
+              category: normalizeExpenseCategory(b.category),
               paid: Boolean(b.paid),
-              oneTime: b.oneTime === true,
+              oneTime: isGoalCategory(b.category) || b.oneTime === true,
               purchaseDate: validPurchaseDate(b.purchaseDate)
             }))
         : base.bills;
@@ -1448,9 +1451,9 @@
                 bills: Array.isArray(entry.bills) ? entry.bills.filter(b => b && typeof b === 'object').map(b => ({
                   title: String(b.title || 'Расход').slice(0, 100),
                   amount: normalizeMoney(b.amount),
-                  category: CATEGORIES.some(c => c.id === b.category) ? b.category : 'other',
+                  category: normalizeExpenseCategory(b.category),
                   paid: Boolean(b.paid),
-                  oneTime: b.oneTime === true,
+                  oneTime: isGoalCategory(b.category) || b.oneTime === true,
                   purchaseDate: validPurchaseDate(b.purchaseDate)
                 })) : []
               }))
@@ -1610,7 +1613,8 @@
       const result={...remote,id:local.id,roomCode:local.roomCode,updatedAt:local.updatedAt,updatedBy:local.updatedBy};
       for(const k of fields)result[k]=choose(base[k],local[k],remote[k]);
       for(const k of ['bills','extraIncomes','goals'])result[k]=mergeRows(base[k]||[],local[k]||[],remote[k]||[]);
-      result.history=mergeRows(base.history||[],local.history||[],remote.history||[],'monthKey').sort((a,b)=>b.monthKey.localeCompare(a.monthKey)).slice(0,36);
+      result.history=mergeRows(base.history||[],local.history||[],remote.history||[],'monthKey').sort((a,b)=>a.monthKey.localeCompare(b.monthKey));
+      if(result.history.length>36)return null;
       result.categoryLimits=mergeRecord(base.categoryLimits||{},local.categoryLimits||{},remote.categoryLimits||{});
       return conflict?null:result;
     }
@@ -1759,7 +1763,7 @@
     }
 
     function getCategoryMeta(catId) {
-      return CATEGORIES.find(c => c.id === catId) || CATEGORIES[CATEGORIES.length - 1];
+      return expenseCategories(state).find(c=>c.id===catId) || CATEGORIES[CATEGORIES.length-1];
     }
 
     function getExtraIncomeMeta(catId) {
@@ -1773,6 +1777,33 @@
       return Math.round((n + Number.EPSILON * n) * 100);
     }
 
+    function isGoalCategory(value) { return typeof value==='string' && /^saving:[A-Za-z0-9_-]{1,80}$/.test(value); }
+    function goalCategory(id) { return 'saving:'+id; }
+    function normalizeExpenseCategory(value) {
+      return CATEGORIES.some(c=>c.id===value)||isGoalCategory(value)?value:'other';
+    }
+    function goalPaidCents(bills,goalId) {
+      return (bills||[]).reduce((sum,b)=>sum+(b.paid&&b.category===goalCategory(goalId)?moneyCents(b.amount):0),0);
+    }
+    function goalTrackedCents(budget,goalId) {
+      return goalPaidCents(budget.bills,goalId)+(budget.history||[]).filter(e=>e.monthKey!==budget.monthKey).reduce((sum,e)=>sum+goalPaidCents(e.bills,goalId),0);
+    }
+    function goalSavedAmount(budget,goal) { return (moneyCents(goal.saved)+goalTrackedCents(budget,goal.id))/100; }
+    function preserveExpiredGoalSavings(goals,expired) {
+      return (goals||[]).map(g=>({...g,saved:(moneyCents(g.saved)+(expired||[]).reduce((sum,e)=>sum+goalPaidCents(e.bills,g.id),0))/100}));
+    }
+    function expenseCategories(budget) {
+      const list=[...CATEGORIES];
+      const known=new Set(list.map(c=>c.id));
+      for(const g of budget.goals||[]){
+        const id=goalCategory(g.id);
+        if(isGoalCategory(id)&&!known.has(id)){list.push({id,label:g.title,icon:'🎯'});known.add(id);}
+      }
+      for(const b of [...(budget.bills||[]),...(budget.history||[]).flatMap(e=>e.bills||[])]){
+        if(isGoalCategory(b.category)&&!known.has(b.category)){list.push({id:b.category,label:'Архивная цель',icon:'🎯'});known.add(b.category);}
+      }
+      return list;
+    }
     function currencySymbols() { return {"UAH":"₴","USD":"$","EUR":"€","PLN":"zł","GBP":"£","CZK":"Kč","CHF":"CHF","CAD":"CA$","AUD":"A$","RON":"lei","MDL":"MDL","SEK":"SEK","NOK":"NOK","DKK":"DKK","TRY":"₺","HUF":"Ft"}; }
     function normalizeCurrency(value) {
       const code=String(value||'').trim().toUpperCase();
@@ -1921,9 +1952,9 @@
     function archiveCurrentMonth() {
       const entry = currentMonthSnapshot();
       const previous = Array.isArray(state.history) ? state.history : [];
-      state.history = [...previous.filter(item => item.monthKey !== entry.monthKey), entry]
-        .sort((a, b) => a.monthKey.localeCompare(b.monthKey))
-        .slice(-36);
+      const all=[...previous.filter(item=>item.monthKey!==entry.monthKey),entry].sort((a,b)=>a.monthKey.localeCompare(b.monthKey));
+      if(all.length>36)state.goals=preserveExpiredGoalSavings(state.goals,all.slice(0,-36));
+      state.history=all.slice(-36);
     }
 
     function performNewMonthReset({ resetExtra = true, resetBase = false, targetMonth = null } = {}) {
@@ -1947,6 +1978,8 @@
 
       if (resetExtra) {
         state.extraIncomes = [];
+      } else {
+        state.extraIncomes=state.extraIncomes.filter(item=>item.category!=='salary');
       }
       if (resetBase) {
         state.incomePartner1 = 0;
@@ -2074,6 +2107,7 @@
       document.getElementById('openNewMonthSheetBtn').disabled = false;
       document.getElementById('spaceHeaderIcon').textContent = state.icon || '💑';
       document.getElementById('spacePillLabel').textContent = state.name || 'Наш бюджет';
+      refreshExpenseCategories();
       const currency=normalizeCurrency(state.currency);
       document.querySelectorAll('[data-currency-symbol]').forEach(el=>el.textContent=currencySymbol(currency));
       const currencySelect=document.getElementById('currentBudgetCurrency');
@@ -2129,7 +2163,7 @@
       document.getElementById('extraIncomeTotalBadge').textContent = `+${formatMoney(extraTotal)}`;
       const extraListEl = document.getElementById('extraIncomeList');
       if (!state.extraIncomes.length) {
-        extraListEl.innerHTML = `<div class="text-xs text-slate-400 py-1">Пока нет дополнительных поступлений в этом месяце</div>`;
+        extraListEl.innerHTML = `<div class="text-xs text-slate-400 py-1">Пока нет отдельных поступлений в этом месяце</div>`;
       } else {
         extraListEl.innerHTML = state.extraIncomes
           .map(item => {
@@ -2283,9 +2317,10 @@
     function renderSavingsGoals() {
       const goals=state.goals||[];
       document.getElementById('savingsGoalList').innerHTML=goals.length?goals.map(g=>{
-        const pct=Math.min(100,g.saved/g.target*100);
+        const saved=goalSavedAmount(state,g);
+        const pct=Math.min(100,saved/g.target*100);
         return `<div class="feature-row"><div class="feature-between"><strong>${escapeHtml(g.title)}</strong><button type="button" class="feature-button" data-goal-edit="${escapeHtml(g.id)}">Изменить</button></div>
-        <div class="feature-between feature-hint"><span>${formatMoney(g.saved)} / ${formatMoney(g.target)}</span><strong>${Math.floor(pct)}%</strong></div>
+        <div class="feature-between feature-hint"><span>${formatMoney(saved)} / ${formatMoney(g.target)}</span><strong>${Math.floor(pct)}%</strong></div>
         <div class="feature-track"><div class="feature-fill paid" style="width:${pct}%"></div></div>
         <button type="button" class="feature-button" data-goal-add="${escapeHtml(g.id)}">+ Пополнить</button></div>`;
       }).join(''):'<p class="feature-hint">Добавьте цель и отслеживайте накопления.</p>';
@@ -2296,7 +2331,7 @@
       const totalEl = document.getElementById('categoryBreakdownTotal');
       if (!target || !totalEl) return;
 
-      const totals = CATEGORIES.map(category => ({
+      const totals = expenseCategories(state).map(category => ({
         ...category,
         amount: sumMoney(state.bills.filter(bill => bill.category === category.id))
       })).filter(category => category.amount > 0)
@@ -2352,7 +2387,7 @@
       const isBill = kind === 'bill';
       const row = document.createElement('div');
       row.className = 'archive-edit-row';
-      const categories = isBill ? CATEGORIES : EXTRA_INCOME_CATEGORIES;
+      const categories = isBill ? expenseCategories(state) : EXTRA_INCOME_CATEGORIES;
       const defaultCategory = isBill ? 'other' : 'other_income';
       row.innerHTML = `
         <label class="text-xs font-bold">Название<input data-field="title" required maxlength="100" type="text" value="${escapeHtml(item.title || '')}"></label>
@@ -2374,7 +2409,7 @@
         const field = name => row.querySelector('[data-field="' + name + '"]');
         return {
           title: field('title').value.trim(), amount: normalizeMoney(field('amount').value), category: field('category').value,
-          ...(isBill ? { paid: field('paid').checked, oneTime: field('oneTime').checked, purchaseDate: validPurchaseDate(field('purchaseDate').value) } : {})
+          ...(isBill ? { paid: field('paid').checked, oneTime: isGoalCategory(field('category').value)||field('oneTime').checked, purchaseDate: validPurchaseDate(field('purchaseDate').value) } : {})
         };
       });
     }
@@ -3043,24 +3078,21 @@
       }
     }
 
-    function populateSelects() {
-      const expenseCatSelect = document.getElementById('expenseCategorySelect');
-      const filterCatSelect = document.getElementById('categoryFilterSelect');
-      const extraCatSelect = document.getElementById('extraIncomeCategorySelect');
-
-      expenseCatSelect.innerHTML = CATEGORIES.map(c =>
-        `<option value="${c.id}">${c.icon} ${escapeHtml(c.label)}</option>`
-      ).join('');
-
-      filterCatSelect.innerHTML =
-        `<option value="all">Все категории</option>` +
-        CATEGORIES.map(c => `<option value="${c.id}">${c.icon} ${escapeHtml(c.label)}</option>`).join('');
-
-      extraCatSelect.innerHTML = EXTRA_INCOME_CATEGORIES.map(c =>
-        `<option value="${c.id}">${c.icon} ${escapeHtml(c.label)}</option>`
-      ).join('');
+    function refreshExpenseCategories(){
+      const categories=expenseCategories(state);
+      const expense=document.getElementById('expenseCategorySelect'),filter=document.getElementById('categoryFilterSelect');
+      const options=categories.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.icon+' '+c.label)+'</option>').join('');
+      const old=expense.value;
+      expense.innerHTML=options;
+      expense.value=categories.some(c=>c.id===old)?old:'housing';
+      if(categoryFilter!=='all'&&!categories.some(c=>c.id===categoryFilter))categoryFilter='all';
+      filter.innerHTML='<option value="all">Все категории</option>'+options;
+      filter.value=categoryFilter;
     }
-
+    function populateSelects(){
+      refreshExpenseCategories();
+      document.getElementById('extraIncomeCategorySelect').innerHTML=EXTRA_INCOME_CATEGORIES.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.icon+' '+c.label)+'</option>').join('');
+    }
 
     function validPurchaseDate(value) {
       if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
@@ -3275,6 +3307,7 @@
       const oneTimeCheckbox = document.getElementById('expenseOneTimeCheckbox');
       const dateInput = document.getElementById('expensePurchaseDateInput');
       document.getElementById('receiptReviewHint').classList.add('hidden');
+      refreshExpenseCategories();
 
       if (billId) {
         const found = state.bills.find(b => b.id === billId);
@@ -3437,6 +3470,7 @@
       const title=prompt('Название цели (пустое название — удалить существующую цель)',existing?.title||'');
       if(title===null)return;
       if(!title.trim()){
+        if(existing&&[...(state.bills||[]),...(state.history||[]).flatMap(e=>e.bills||[])].some(b=>b.category===goalCategory(id))){showToast('Цель связана с расходами. Сначала измените их категории или оставьте цель в списке.','info');return;}
         if(existing&&confirm('Удалить цель «'+existing.title+'»?')){state.goals=state.goals.filter(g=>g.id!==id);commitStateChange('удаление цели');}
         return;
       }
@@ -3444,7 +3478,7 @@
       if(rawTarget===null)return;
       const target=normalizeMoney(rawTarget.trim().replace(',','.'));
       if(!target){showToast('Введите положительную целевую сумму','error');return;}
-      const rawSaved=prompt('Уже накоплено ('+normalizeCurrency(state.currency)+')',String(existing?.saved||0));
+      const rawSaved=prompt('Начальные накопления вне учтённых расходов ('+normalizeCurrency(state.currency)+')',String(existing?.saved||0));
       if(rawSaved===null)return;
       const n=Number(rawSaved.trim().replace(',','.'));
       if(!Number.isFinite(n)||n<0||n>1e9){showToast('Введите корректную сумму накоплений','error');return;}
@@ -3452,15 +3486,17 @@
       state.goals=existing?state.goals.map(g=>g.id===id?goal:g):[...(state.goals||[]),goal];
       commitStateChange('финансовая цель');
     }
-    function addToGoal(id) {
+    function addToGoal(id){
       const goal=(state.goals||[]).find(g=>g.id===id);
       if(!goal)return;
-      const raw=prompt('Пополнить «'+goal.title+'» на сумму ('+normalizeCurrency(state.currency)+')','');
-      if(raw===null)return;
-      const amount=normalizeMoney(raw.trim().replace(',','.'));
-      if(!amount||moneyCents(goal.saved)+moneyCents(amount)>1e11){showToast('Введите допустимую положительную сумму','error');return;}
-      state.goals=state.goals.map(g=>g.id===id?{...g,saved:(moneyCents(g.saved)+moneyCents(amount))/100}:g);
-      commitStateChange('пополнение цели');
+      if(!isGoalCategory(goalCategory(id))){showToast('Не удалось связать старую цель с расходами. Создайте новую цель.','error');return;}
+      switchTab('bills');
+      openExpenseModal();
+      document.getElementById('expenseTitleInput').value='Взнос: '+goal.title;
+      document.getElementById('expenseCategorySelect').value=goalCategory(id);
+      document.getElementById('expensePaidCheckbox').checked=true;
+      document.getElementById('expenseOneTimeCheckbox').checked=true;
+      document.getElementById('expenseAmountInput').focus();
     }
 
     function bindEvents() {
@@ -3640,12 +3676,14 @@
 
       // Дополнительные доходы
       const extraSheet = document.getElementById('extraIncomeSheetBackdrop');
-      document.getElementById('openAddExtraIncomeBtn').addEventListener('click', () => {
-        document.getElementById('extraIncomeSourceInput').value = '';
-        document.getElementById('extraIncomeAmountInput').value = '';
-        document.getElementById('extraIncomeCategorySelect').value = 'mom';
+      function openIncomeEntry(salary=false){
+        document.getElementById('extraIncomeSourceInput').value=salary?'Зарплата':'';
+        document.getElementById('extraIncomeAmountInput').value='';
+        document.getElementById('extraIncomeCategorySelect').value=salary?'salary':'other_income';
         openSheet(extraSheet);
-      });
+      }
+      document.getElementById('openAddExtraIncomeBtn').addEventListener('click',()=>openIncomeEntry());
+      document.getElementById('addSalaryIncomeBtn').addEventListener('click',()=>openIncomeEntry(true));
 
       document.getElementById('closeExtraIncomeSheetBtn').addEventListener('click', () => closeSheet(extraSheet));
       extraSheet.addEventListener('click', e => {
@@ -3680,7 +3718,7 @@
           closeSheet(extraSheet);
           commitStateChange('доп. доход');
           haptic(15);
-          showToast('Дополнительный доход добавлен 💚', 'success');
+          showToast('Поступление добавлено 💚', 'success');
         } catch (err) {
           console.error('Ошибка добавления доп. дохода:', err);
           showToast('Не удалось добавить доп. доход', 'error');
@@ -3714,6 +3752,7 @@
         input.value = '';
         scanReceiptFile(file);
       }));
+      document.getElementById('expenseCategorySelect').addEventListener('change',e=>{if(isGoalCategory(e.target.value))document.getElementById('expenseOneTimeCheckbox').checked=true;});
       document.getElementById('closeExpenseSheetBtn').addEventListener('click', () => closeSheet(expenseSheet));
       expenseSheet.addEventListener('click', e => {
         if (e.target === expenseSheet) closeSheet(expenseSheet);
@@ -3728,9 +3767,10 @@
           const amount = normalizeMoney(rawAmount);
           const category = document.getElementById('expenseCategorySelect').value;
           const paid = document.getElementById('expensePaidCheckbox').checked;
-          const oneTime = document.getElementById('expenseOneTimeCheckbox').checked;
+          const oneTime = isGoalCategory(category)||document.getElementById('expenseOneTimeCheckbox').checked;
           const purchaseDate = validPurchaseDate(document.getElementById('expensePurchaseDateInput').value);
 
+          if(!expenseCategories(state).some(c=>c.id===category)){showToast('Категория недоступна. Выберите другую.','error');return;}
           if (!title) {
             showToast('Введите название расхода', 'error');
             return;
