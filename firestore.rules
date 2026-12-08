@@ -27,5 +27,33 @@ service cloud.firestore {
         && request.resource.data.revision == resource.data.revision + 1;
       allow delete: if false;
     }
+    match /users/{uid}/personalBudgets/{budgetId} {
+      function isOwner() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'google.com';
+      }
+      function validBudget() {
+        return request.resource.data.keys().hasAll(['payload', 'updatedBy', 'clientId', 'reason', 'updatedAtMs', 'revision', 'serverTime'])
+          && request.resource.data.keys().hasOnly(['payload', 'updatedBy', 'clientId', 'reason', 'updatedAtMs', 'revision', 'serverTime'])
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() < 900000
+          && request.resource.data.updatedBy is string
+          && request.resource.data.clientId is string
+          && request.resource.data.reason is string
+          && request.resource.data.updatedAtMs is int
+          && request.resource.data.revision is int
+          && request.resource.data.revision > 0
+          && request.resource.data.serverTime == request.time;
+      }
+      // Only the Google-authenticated owner may list or read these documents.
+      allow get, list: if isOwner();
+      allow create: if isOwner() && budgetId.matches('[a-f0-9]{64}')
+        && validBudget() && request.resource.data.revision == 1;
+      allow update: if isOwner() && budgetId.matches('[a-f0-9]{64}')
+        && validBudget() && resource.data.revision is int
+        && request.resource.data.revision == resource.data.revision + 1;
+      allow delete: if false;
+    }
   }
 }
