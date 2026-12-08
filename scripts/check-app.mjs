@@ -400,4 +400,32 @@ assert.ok(html.includes("currency:normalizeCurrency(budget.currency)"));
 assert.ok(html.includes("'Сумма', 'Валюта'"));
 assert.ok(html.includes("newSpace.currency=normalizeCurrency"));
 
+
+const goalTools=vm.runInNewContext(financialFunctions+'\n({goalSavedAmount,goalTrackedCents,preserveExpiredGoalSavings,expenseCategories,normalizeExpenseCategory,budgetTotals})',{CATEGORIES:[{id:'other',label:'Другое',icon:'x'}]});
+const linkedGoal={id:'goal_1',title:'Ноутбук',target:2000,saved:100};
+const linkedPaid={id:'p',category:'saving:goal_1',amount:300,paid:true,oneTime:true};
+const linkedUnpaid={id:'u',category:'saving:goal_1',amount:50,paid:false,oneTime:true};
+const linkedBudget={type:'personal',monthKey:'2026-12',incomeCombined:1000,goals:[linkedGoal],bills:[linkedPaid,linkedUnpaid],extraIncomes:[],history:[{monthKey:'2026-11',bills:[{...linkedPaid,amount:200}]}]};
+assert.equal(goalTools.goalSavedAmount(linkedBudget,linkedGoal),600);
+assert.equal(goalTools.budgetTotals(linkedBudget).cashOnHand,700);
+assert.equal(goalTools.budgetTotals(linkedBudget).projectedLeft,650);
+assert.equal(goalTools.goalSavedAmount({...linkedBudget,bills:[{...linkedPaid,paid:false},linkedUnpaid]},linkedGoal),300);
+assert.equal(goalTools.goalSavedAmount({...linkedBudget,bills:[{...linkedPaid,amount:400}]},linkedGoal),700);
+assert.equal(goalTools.goalSavedAmount({...linkedBudget,bills:[]},linkedGoal),300);
+const movedGoalBudget={...linkedBudget,monthKey:'2027-01',bills:[],history:[...linkedBudget.history,{monthKey:'2026-12',bills:linkedBudget.bills}]};
+assert.equal(goalTools.goalSavedAmount(movedGoalBudget,linkedGoal),600);
+const carriedGoal=goalTools.preserveExpiredGoalSavings([linkedGoal],[linkedBudget.history[0]])[0];
+assert.equal(goalTools.goalSavedAmount({...linkedBudget,history:[]},carriedGoal),600);
+assert.equal(goalTools.expenseCategories(linkedBudget).find(c=>c.id==='saving:goal_1').label,'Ноутбук');
+assert.equal(goalTools.normalizeExpenseCategory('saving:goal_1'),'saving:goal_1');
+assert.equal(goalTools.normalizeExpenseCategory('invalid'),'other');
+assert.equal(goalTools.budgetTotals({type:'personal',incomeCombined:0,bills:[],extraIncomes:[{category:'salary',amount:5000},{category:'salary',amount:10000}]}).totalIncome,15000);
+assert.ok(html.includes('id="addSalaryIncomeBtn"'));
+assert.ok(html.includes("state.extraIncomes=state.extraIncomes.filter(item=>item.category!=='salary')"));
+sandbox.goalBackupSource={...sampleBudget,goals:[linkedGoal],bills:[linkedPaid],history:[{monthKey:'2026-11',bills:[linkedPaid]}]};
+const goalRestored=vm.runInContext("buildRestoredBudgets(backupDocument([goalBackupSource]),()=> 'd'.repeat(64))[0]",ctx);
+assert.equal(goalRestored.bills[0].category,'saving:goal_1');
+assert.equal(goalRestored.history[0].bills[0].category,'saving:goal_1');
+assert.equal(goalRestored.goals[0].id,'goal_1');
+
 console.log('App validation passed');
