@@ -1287,7 +1287,7 @@
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v18';
+    const CACHE_VERSION = 'budget-preview-pwa-v19';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1564,6 +1564,60 @@
         });
     }
 
+
+    function equalSyncValue(a,b){
+      if(a===b)return true;
+      if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+      if(Array.isArray(a)!==Array.isArray(b))return false;
+      if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>equalSyncValue(v,b[i]));
+      const keys=Object.keys(a);
+      return keys.length===Object.keys(b).length&&keys.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&equalSyncValue(a[k],b[k]));
+    }
+    function mergeConcurrentBudget(base,local,remote){
+      if(!base||!local||!remote)return null;
+      let conflict=false;
+      function choose(b,l,r){
+        if(equalSyncValue(l,r))return l;
+        if(equalSyncValue(b,l))return r;
+        if(equalSyncValue(b,r))return l;
+        conflict=true;return l;
+      }
+      function mergeRecord(b,l,r){
+        const result=Object.create(null);
+        for(const k of new Set([...Object.keys(b||{}),...Object.keys(l||{}),...Object.keys(r||{})])){
+          const value=choose(b?.[k],l?.[k],r?.[k]);
+          if(value!==undefined)result[k]=value;
+        }
+        return result;
+      }
+      function mergeRows(b=[],l=[],r=[],key='id'){
+        const index=rows=>new Map(rows.map(x=>[x[key],x]));
+        const bm=index(b),lm=index(l),rm=index(r);
+        if(bm.size!==b.length||lm.size!==l.length||rm.size!==r.length){conflict=true;return l;}
+        const result=[];
+        for(const id of new Set([...lm.keys(),...rm.keys(),...bm.keys()])){
+          const bv=bm.get(id),lv=lm.get(id),rv=rm.get(id);
+          // A deleted or newly created record is atomic; existing rows can merge separate fields.
+          const value=bv&&lv&&rv&&key==='id'?mergeRecord(bv,lv,rv):choose(bv,lv,rv);
+          if(value!==undefined)result.push(value);
+        }
+        return result;
+      }
+      const fields=['name','icon','type','incomeMode','partner1Name','partner2Name','incomePartner1','incomePartner2','incomeCombined','dismissedMonthBannerKey'];
+      const tracked=[...fields,'bills','extraIncomes','history','categoryLimits','goals'];
+      // Month rollover can reset recurring bills; never merge edits across a concurrent rollover.
+      if(local.monthKey!==base.monthKey||remote.monthKey!==base.monthKey){
+        if(local.monthKey!==remote.monthKey||
+          !tracked.every(k=>equalSyncValue(local[k],remote[k])))return null;
+      }
+      const result={...remote,id:local.id,roomCode:local.roomCode,updatedAt:local.updatedAt,updatedBy:local.updatedBy};
+      for(const k of fields)result[k]=choose(base[k],local[k],remote[k]);
+      for(const k of ['bills','extraIncomes','goals'])result[k]=mergeRows(base[k]||[],local[k]||[],remote[k]||[]);
+      result.history=mergeRows(base.history||[],local.history||[],remote.history||[],'monthKey').sort((a,b)=>b.monthKey.localeCompare(a.monthKey)).slice(0,36);
+      result.categoryLimits=mergeRecord(base.categoryLimits||{},local.categoryLimits||{},remote.categoryLimits||{});
+      return conflict?null:result;
+    }
+ 
     function sameFinancialState(left, right) {
       const projection = budget => ({
         monthKey: budget.monthKey,
@@ -1670,6 +1724,7 @@
     let lastCloudRevision = 0;
     let lastAppliedCloudPayload = null;
     let syncSession = null;
+    let cloudRefreshTimer = null;
     let cloudErrorDetail = '';
 
     function haptic(ms = 12) {
@@ -2539,6 +2594,8 @@
       cloudConnectSequence++;
       clearTimeout(syncDebounceTimer);
       syncDebounceTimer = null;
+      clearInterval(cloudRefreshTimer);
+      cloudRefreshTimer = null;
       if (unsubscribeFirestore) unsubscribeFirestore();
       unsubscribeFirestore = null;
       firestoreDocRef = null;
@@ -2599,6 +2656,26 @@
         else showToast('Облачная версия принята', 'success');
       } catch (error) { showToast('Не удалось восстановить выбранную версию', 'error'); }
     }
+    async function refreshCloudFromServer(){
+      const session=syncSession;
+      if(!session||!activeCloudSession(session)||session.refreshing||session.inFlight||!navigator.onLine||document.hidden)return;
+      session.refreshing=true;
+      try{
+        const snapshot=await session.api.getDocFromServer(session.ref);
+        if(!activeCloudSession(session))return;
+        const remote=snapshot.exists()?snapshot.data():null;
+        // A delayed read must not undo a newer acknowledged transaction.
+        if(remote&&session.baseline&&remote.revision<session.baseline.revision)return;
+        if(session.inFlight){if(!session.deferred||!remote||!session.deferred.remote||remote.revision>=session.deferred.remote.revision)session.deferred={remote};return;}
+        processServerSnapshot(session,remote);
+      }catch(error){
+        if(activeCloudSession(session)&&!syncConflictInfo&&Date.now()-(session.lastServerAt||session.startedAt)>30000){
+          cloudConnectionState='error';
+          cloudErrorDetail='Нет подтверждения от сервера. Локальные изменения сохранены; проверяем связь автоматически.';
+          renderCloudUi();
+        }
+      }finally{session.refreshing=false;}
+    }
     function processServerSnapshot(session, remote) {
       if (!activeCloudSession(session)) return;
       if (remote && (!Number.isSafeInteger(remote.revision) || remote.revision < 1 || typeof remote.payload !== 'string')) throw new Error('INVALID_PAYLOAD');
@@ -2608,7 +2685,9 @@
         return;
       }
       session.ready = true;
+      session.lastServerAt=Date.now();
       const localPayload = JSON.stringify(state);
+      if(!syncConflictInfo&&!pendingLocalSync&&cloudConnectionState==='connected'&&remote&&session.baseline&&remote.revision===session.baseline.revision&&remote.payload===session.baseline.remotePayload&&localPayload===session.baseline.localPayload)return;
       const remoteState = remote ? cloudPayloadState(remote.payload) : null;
       const equal = remoteState && JSON.stringify(remoteState) === localPayload;
       const financiallyEqual = remoteState && sameFinancialState(state, remoteState);
@@ -2624,8 +2703,20 @@
         cloudConnectionState = 'error';
         cloudErrorDetail = 'Облачный бюджет не найден. Проверьте ссылку или код комнаты. Данные не перезаписаны.';
       } else if (action === 'conflict') {
-        preserveSyncConflict(remote, session);
-        return;
+        // Rebase independent edits on the last common version, never overwrite a conflicting field.
+        let merged=null;
+        if(remote&&session.baseline&&remote.revision>session.baseline.revision){
+          try{merged=mergeConcurrentBudget(JSON.parse(session.baseline.localPayload),state,remoteState);}catch(_){}
+        }
+        if(!merged){preserveSyncConflict(remote,session);return;}
+        state=merged;
+        saveSpacesStore();
+        acknowledgeCloud(session,remote,JSON.stringify(remoteState));
+        setPendingLocalSync(!sameFinancialState(state,remoteState));
+        cloudConnectionState='connected';
+        renderAll();
+        if(pendingLocalSync)scheduleCloudPush('merged-independent-edits');
+        showToast('Изменения участников объединены','success');
       } else if (action === 'pull' || action === 'ack') {
         if (action === 'pull' || !pendingLocalSync) {
           state = remoteState;
@@ -2681,7 +2772,7 @@
             try {
               const snap = await api.getDocFromServer(session.ref);
               if (!activeCloudSession(session)) return;
-              if (snap.exists()) preserveSyncConflict(snap.data(), session);
+              if (snap.exists()) { session.deferred={remote:snap.data()}; cloudConnectionState='connected'; }
               else { cloudConnectionState = 'error'; cloudErrorDetail = 'Облачная версия удалена. Локальные данные сохранены.'; }
             } catch (_) { cloudConnectionState = 'error'; cloudErrorDetail = 'Не удалось проверить серверную версию. Повторите подключение.'; }
           } else {
@@ -2736,11 +2827,12 @@
         if (!stillActive()) return;
         const ref = dbSdk.doc(db, 'couple_budgets', roomId);
         const key = cloudBaselineStorageKey(spaceId, settings.config.projectId, roomId);
-        const session = { sequence, spaceId, ref, db, api: dbSdk, key, baseline: loadCloudBaseline(key), ready: false, inFlight: false, joinOnly: Boolean(settings.joinOnly) };
+        const session = { sequence, spaceId, ref, db, api: dbSdk, key, baseline: loadCloudBaseline(key), ready: false, inFlight: false, joinOnly: Boolean(settings.joinOnly), startedAt:Date.now(), lastServerAt:0, refreshing:false };
         syncSession = session;
         firestoreDocRef = ref;
         firestoreDb = db;
         firestoreApi = dbSdk;
+        cloudRefreshTimer=setInterval(refreshCloudFromServer,8000);
         unsubscribeFirestore = dbSdk.onSnapshot(ref, { includeMetadataChanges: true }, snapshot => {
           if (!activeCloudSession(session)) return;
           if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
@@ -2755,6 +2847,7 @@
           cloudErrorDetail = 'Firebase: ' + (error.code || 'ошибка доступа') + '. Проверьте Authentication и Firestore Rules.';
           renderCloudUi();
         });
+        refreshCloudFromServer();
       } catch (error) {
         if (!stillActive()) return;
         cloudConnectionState = 'error';
@@ -2968,7 +3061,7 @@
     }
 
     function getServiceWorkerContent() {
-      return `const CACHE_NAME = 'budget-preview-pwa-v18';
+      return `const CACHE_NAME = 'budget-preview-pwa-v19';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
@@ -3576,6 +3669,7 @@ self.addEventListener('fetch', event => {
         commitStateChange('доход');
       });
 
+      for(const id of ['incomePartner1Input','incomePartner2Input','incomeCombinedInput'])document.getElementById(id).addEventListener('blur',()=>queueMicrotask(renderAll));
       document.getElementById('incomeCombinedInput')?.addEventListener('input', e => {
         state.incomeCombined = normalizeMoney(e.target.value);
         commitStateChange('доход');
@@ -4014,6 +4108,8 @@ service cloud.firestore {
       }
     }
 
+    window.addEventListener('focus',refreshCloudFromServer);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCloudFromServer();});
     window.addEventListener('offline', () => {
       if (cloudSettings) {
         stopCloudSession();
