@@ -1287,7 +1287,7 @@
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v17';
+    const CACHE_VERSION = 'budget-preview-pwa-v18';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -2774,20 +2774,11 @@
         const roomId=await makeRoomDocId(spaceObj.roomCode);
         const baseline=loadCloudBaseline(cloudBaselineStorageKey(spaceObj.id,shareSettings.config.projectId,roomId));
         if(!baseline||baseline.revision<1){showToast('Дождитесь первой успешной синхронизации этого бюджета.','info');return '';}
-        const payload = {
-          version: 2,
-          space: {
-            name: spaceObj.name,
-            icon: spaceObj.icon,
-            type: spaceObj.type,
-            roomCode: spaceObj.roomCode
-          },
-          config: shareSettings.config
-        };
-        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+        const encoded = encodeBudgetInvitation(spaceObj, shareSettings.config);
         const url = new URL(window.location.href);
-        url.searchParams.delete('pair');
-        url.hash = 'pair=' + encodeURIComponent(encoded);
+        url.search = '';
+        url.pathname = url.pathname.replace(/\/index\.html$/, '/');
+        url.hash = 'pair=' + encoded;
         return url.toString();
       } catch (_) {
         return '';
@@ -2798,18 +2789,52 @@
 
 
 
+
+    function encodeBudgetInvitation(space, config) {
+      // The 32 random bytes remain unchanged; only their textual representation changes.
+      // Preserve old mixed-case secrets exactly by using the legacy representation.
+      if(!/^[a-f0-9]{64}$/.test(space.roomCode)){
+        const payload={version:2,space:{name:space.name,icon:space.icon,type:space.type,roomCode:space.roomCode},config};
+        return encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
+      }
+      const bytes=space.roomCode.match(/../g).map(x=>String.fromCharCode(parseInt(x,16))).join('');
+      const token=btoa(bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      // Only the Firebase options used by Auth/Firestore are needed. The budget name,
+      // icon and all financial information come from the authorized cloud document.
+      const defaultDomain=config.projectId+'.firebaseapp.com';
+      const fields=[token,config.projectId,config.apiKey,config.appId||'',
+        config.authDomain&&config.authDomain!==defaultDomain?config.authDomain:'',
+        space.type==='personal'?'p':''];
+      while(fields.length>3&&fields[fields.length-1]==='')fields.pop();
+      return '3.'+fields.map(v=>encodeURIComponent(String(v)).replace(/\./g,'%2E')).join('.');
+    }
+
     function parseBudgetInvitation(raw) {
       if(typeof raw!=='string'||raw.length>24000)throw Error('INVALID_INVITE');
       const url=new URL(raw.trim());
       if(!['http:','https:'].includes(url.protocol))throw Error('INVALID_INVITE');
-      const pair=url.hash.startsWith('#pair=')?decodeURIComponent(url.hash.slice(6)):url.searchParams.get('pair');
+      const fromHash=url.hash.startsWith('#pair=');
+      const pair=fromHash?url.hash.slice(6):url.searchParams.get('pair');
       if(!pair)throw Error('INVALID_INVITE');
-      const parsed=JSON.parse(decodeURIComponent(escape(atob(pair))));
+      if(pair.startsWith('3.')){
+        const fields=pair.slice(2).split('.').map(decodeURIComponent);
+        if(fields.length<3||fields.length>6)throw Error('INVALID_INVITE');
+        const [token,projectId,apiKey,appId='',authDomain='',type='']=fields;
+        if(!/^[A-Za-z0-9_-]{43}$/.test(token)||!projectId||!apiKey||!['','p'].includes(type))throw Error('INVALID_INVITE');
+        const bytes=atob(token.replace(/-/g,'+').replace(/_/g,'/')+'=');
+        if(bytes.length!==32)throw Error('INVALID_INVITE');
+        const roomCode=Array.from(bytes,ch=>ch.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+        const config={projectId,apiKey,authDomain:authDomain||projectId+'.firebaseapp.com'};
+        if(appId)config.appId=appId;
+        return {space:{roomCode,name:type==='p'?'Личный бюджет':'Общий бюджет',icon:type==='p'?'🙋‍♀️':'👥',type:type==='p'?'personal':'shared'},config};
+      }
+      const parsed=JSON.parse(decodeURIComponent(escape(atob(fromHash?decodeURIComponent(pair):pair))));
       const roomCode=String(parsed?.space?.roomCode||'').trim();
       if(!/^[a-f0-9]{64}$/i.test(roomCode)||typeof parsed?.config?.projectId!=='string'||typeof parsed.config.apiKey!=='string'||!parsed.config.projectId||!parsed.config.apiKey)throw Error('INVALID_INVITE');
       const config=Object.fromEntries(['apiKey','authDomain','databaseURL','projectId','storageBucket','messagingSenderId','appId','measurementId'].filter(k=>typeof parsed.config[k]==='string').map(k=>[k,parsed.config[k]]));
       return {space:{roomCode,name:String(parsed.space.name||'Общий бюджет').slice(0,32),icon:String(parsed.space.icon||'👥').slice(0,16),type:parsed.space.type==='personal'?'personal':'shared'},config};
     }
+ 
     function acceptBudgetInvitation(parsed) {
       const {space,config}=parsed;
       if(!confirm('Открыть приглашение в бюджет «'+space.name+'»?'))return false;
@@ -2943,7 +2968,7 @@
     }
 
     function getServiceWorkerContent() {
-      return `const CACHE_NAME = 'budget-preview-pwa-v17';
+      return `const CACHE_NAME = 'budget-preview-pwa-v18';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
