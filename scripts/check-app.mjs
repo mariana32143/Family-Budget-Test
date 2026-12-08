@@ -338,4 +338,26 @@ assert.equal(compactInvite.parseBudgetInvitation(compactPrefix+compactInvite.enc
 assert.throws(()=>compactInvite.parseBudgetInvitation(compactPrefix+'3.short.test.key'));
 assert.ok(!compactLink.includes(encodeURIComponent(compactSpace.name)));
 
+
+const concurrentMerge=vm.runInNewContext(between('    function equalSyncValue(', '    function sameFinancialState(')+'\nmergeConcurrentBudget');
+const concurrentBase={id:'local',roomCode:'secret',monthKey:'2026-12',incomePartner1:1000,incomePartner2:500,bills:[{id:'rent',title:'Аренда',amount:300,paid:false}],extraIncomes:[],history:[],goals:[],categoryLimits:{}};
+const concurrentLocal={...concurrentBase,bills:[{...concurrentBase.bills[0],paid:true}],incomePartner1:1200,categoryLimits:{food:500}};
+const concurrentRemote={...concurrentBase,id:'remote',bills:[{...concurrentBase.bills[0],amount:350},{id:'food',title:'Продукты',amount:50,paid:true}],incomePartner2:700,categoryLimits:{transport:100}};
+const mergedConcurrent=concurrentMerge(concurrentBase,concurrentLocal,concurrentRemote);
+assert.equal(mergedConcurrent.id,'local');
+assert.equal(mergedConcurrent.bills.length,2);
+assert.equal(mergedConcurrent.bills[0].paid,true);
+assert.equal(mergedConcurrent.bills[0].amount,350);
+assert.equal(mergedConcurrent.incomePartner1,1200);
+assert.equal(mergedConcurrent.incomePartner2,700);
+assert.equal(mergedConcurrent.categoryLimits.food,500);
+assert.equal(mergedConcurrent.categoryLimits.transport,100);
+assert.equal(concurrentMerge(concurrentBase,{...concurrentBase,incomePartner1:1100},{...concurrentBase,incomePartner1:1200}),null);
+assert.equal(concurrentMerge(concurrentBase,concurrentLocal,{...concurrentBase,monthKey:'2027-01'}),null);
+assert.equal(concurrentMerge(concurrentBase,{...concurrentBase,bills:[]},concurrentRemote),null);
+assert.equal(concurrentBase.bills[0].paid,false);
+assert.ok(html.includes('setInterval(refreshCloudFromServer,8000)'));
+assert.ok(html.includes("window.addEventListener('focus',refreshCloudFromServer)"));
+assert.ok(html.includes('clearInterval(cloudRefreshTimer)'));
+
 console.log('App validation passed');
