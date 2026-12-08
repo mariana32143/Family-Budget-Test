@@ -428,4 +428,32 @@ assert.equal(goalRestored.bills[0].category,'saving:goal_1');
 assert.equal(goalRestored.history[0].bills[0].category,'saving:goal_1');
 assert.equal(goalRestored.goals[0].id,'goal_1');
 
+
+const scopes=vm.runInNewContext(between('    function scopedBudgetKey(', '    function budgetStorageKey(')+'\nscopedBudgetKey');
+assert.equal(scopes('budgets'),'budgets');
+assert.notEqual(scopes('budgets',{uid:'userA',projectId:'test'}),scopes('budgets',{uid:'userB',projectId:'test'}));
+assert.notEqual(scopes('budgets',{uid:'userA',projectId:'test'}),scopes('budgets',{uid:'userA',projectId:'prod'}));
+const accountConfigNormalizer=vm.runInNewContext(between('    function normalizeAccountConfig(', '    function readAccountConfig(')+'\nnormalizeAccountConfig',{ACCOUNT_PROJECT_ID:'test-21c3d'});
+assert.equal(accountConfigNormalizer({projectId:'another',apiKey:'key'}),null);
+assert.equal(accountConfigNormalizer({projectId:'test-21c3d',apiKey:'key',authDomain:'untrusted.example'}).authDomain,'test-21c3d.firebaseapp.com');
+const ownerContext={accountWorkspace:{uid:'owner',projectId:'test-21c3d'},accountUser:{uid:'owner'},accountClient:{config:{projectId:'test-21c3d'},auth:{currentUser:{uid:'owner'}}}};
+const ownerVM=vm.createContext(ownerContext);
+vm.runInContext(between('    function accountIdentityMatches(', '    function renderGoogleAccount('),ownerVM);
+assert.equal(vm.runInContext('accountIdentityMatches()',ownerVM),true);
+assert.equal(vm.runInContext("privateCloudSettings('a'.repeat(64)).kind",ownerVM),'account');
+ownerContext.accountClient.auth.currentUser={uid:'other'};
+assert.equal(vm.runInContext('accountIdentityMatches()',ownerVM),false);
+assert.throws(()=>vm.runInContext("privateCloudSettings('a'.repeat(64))",ownerVM));
+assert.ok(rules.includes('match /users/{uid}/personalBudgets/{budgetId}'));
+assert.ok(rules.includes('request.auth.uid == uid'));
+assert.ok(rules.includes("request.auth.token.firebase.sign_in_provider == 'google.com'"));
+assert.ok(rules.includes('allow get, list: if isOwner()'));
+assert.ok(html.includes("dbSdk.doc(db,'users',settings.uid,'personalBudgets',roomId)"));
+assert.ok(html.includes("accountWorkspace||shareSettings?.kind==='account'"));
+assert.ok(html.includes("if(accountWorkspace&&!privateMode)"));
+assert.ok(html.includes("signInWithPopup(accountClient.auth,provider)"));
+assert.ok(html.includes("accountWorkspace=null;\n      spacesStore=loadSpacesStore()"));
+assert.ok(html.includes("getDocsFromServer(api.collection(accountClient.db,'users',uid,'personalBudgets'))"));
+assert.ok(html.includes("localStorage.getItem(budgetStorageKey(SPACES_STORE_KEY))"));
+
 console.log('App validation passed');
