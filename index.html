@@ -780,26 +780,22 @@
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0 RC4 · тест Google.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0 RC4.1 · тест Google.</p></div>
       <section class="feature-card space-y-3" id="googleAccountCard">
         <div class="flex items-center gap-3">
           <div class="w-14 h-14 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center text-2xl font-bold shrink-0" id="googleAccountAvatar">👤</div>
           <div class="min-w-0"><h2 class="feature-title" id="googleAccountName">Мой аккаунт</h2><p id="googleAccountEmail" class="feature-hint break-words">Вы не авторизованы</p><p id="googleAccountMode" class="feature-hint">Личные бюджеты на всех устройствах</p></div>
         </div>
-        <button type="button" id="googleSignInBtn" class="feature-button w-full flex items-center justify-center gap-2">
+        <button type="button" id="googleSignInBtn" disabled class="feature-button w-full flex items-center justify-center gap-2">
           <svg width="21" height="21" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94a11.06 11.06 0 0 1-4.8 7.25v6h7.73c4.51-4.16 7.11-10.29 7.11-17.72z"/><path fill="#34A853" d="M24 48c6.48 0 11.91-2.15 15.88-5.82l-7.73-6c-2.15 1.45-4.9 2.31-8.15 2.31-6.26 0-11.57-4.23-13.47-9.91H2.56v6.19A24 24 0 0 0 24 48z"/><path fill="#FBBC05" d="M10.53 28.58a14.4 14.4 0 0 1 0-9.16v-6.19H2.56a24 24 0 0 0 0 21.54z"/><path fill="#EA4335" d="M24 9.51c3.54 0 6.71 1.22 9.2 3.6l6.85-6.85C35.91 2.38 30.47 0 24 0A24 24 0 0 0 2.56 13.23l7.97 6.19C12.43 13.74 17.74 9.51 24 9.51z"/></svg> Войти через Google
         </button>
-        <div id="accountSetupPanel" class="hidden space-y-2">
-          <p class="feature-hint">Тестовый проект не настроен на этом устройстве. Вставьте публичную конфигурацию Firebase Web App проекта test-21c3d (не сервисный ключ).</p>
-          <textarea id="accountConfigInput" class="feature-control" rows="3" autocomplete="off" spellcheck="false" placeholder="firebaseConfig"></textarea>
-          <button type="button" id="saveAccountConfigBtn" class="feature-button">Настроить вход</button>
-        </div>
         <div id="accountSignedInPanel" class="hidden space-y-2">
           <button type="button" id="openAccountBudgetsBtn" class="feature-button primary w-full">☁ Мои личные бюджеты</button>
           <button type="button" id="saveBudgetToAccountBtn" class="feature-button w-full">Сохранить личный бюджет в аккаунте</button>
           <button type="button" id="openDeviceBudgetsBtn" class="feature-button w-full hidden">← Локальные и общие бюджеты</button>
           <button type="button" id="googleSignOutBtn" class="feature-button w-full text-rose-600">Выйти из аккаунта</button>
         </div>
+        <button type="button" id="retryGoogleSetupBtn" class="feature-button w-full hidden">Повторить подключение Google</button>
         <p id="googleAccountStatus" class="feature-hint" role="status" aria-live="polite"></p>
         <p class="feature-hint">Личные облачные бюджеты доступны только владельцу Google-аккаунта. Локальные и общие бюджеты остаются отдельными. Не используйте общий профиль браузера для конфиденциальных данных.</p>
       </section>
@@ -1303,7 +1299,10 @@
 
     // Separate workspace storage from guest budgets. Never select an account workspace from localStorage alone.
     const ACCOUNT_PROJECT_ID='test-21c3d';
-    const ACCOUNT_CONFIG_KEY='family_budget_google_config_v1';
+    // Public Firebase Web App configuration, not a service-account credential.
+    // TEST ONLY: replace with the production project's configuration before release.
+    const ACCOUNT_WEB_CONFIG=Object.freeze({"apiKey":"AIzaSyCb1xZK994MTKM8rn18F8kJ8pjZeM4qQFA","authDomain":"test-21c3d.firebaseapp.com","projectId":"test-21c3d","appId":"1:139996645440:web:d3fd4c4c185b00f8edb7a5"});
+    let accountInitFailed=false;
     let accountClient=null, accountUser=null, accountWorkspace=null, accountBusy=false, accountEpoch=0, accountInit=null;
     let accountMessage='';
     function scopedBudgetKey(key,workspace=null){
@@ -1313,7 +1312,7 @@
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v23';
+    const CACHE_VERSION = 'budget-preview-pwa-v24';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -3556,15 +3555,7 @@
       return value;
     }
     function readAccountConfig(){
-      try{
-        const saved=normalizeAccountConfig(JSON.parse(localStorage.getItem(ACCOUNT_CONFIG_KEY)||'null'));
-        if(saved)return saved;
-        if(!accountWorkspace)for(const b of spacesStore.spaces){
-          const config=normalizeAccountConfig(loadCloudSettings(b.id)?.config);
-          if(config)return config;
-        }
-      }catch(_){}
-      return null;
+      return normalizeAccountConfig(ACCOUNT_WEB_CONFIG);
     }
     function accountIdentityMatches(){
       return Boolean(accountWorkspace&&accountClient&&accountUser&&accountClient.auth.currentUser?.uid===accountWorkspace.uid&&accountUser.uid===accountWorkspace.uid&&accountWorkspace.projectId===accountClient.config.projectId);
@@ -3581,8 +3572,9 @@
       document.getElementById('googleAccountAvatar').textContent=user?String(user.displayName||user.email||'G').slice(0,1).toUpperCase():'👤';
       document.getElementById('googleAccountMode').textContent=accountWorkspace?'Личные бюджеты аккаунта':'Локальные и общие бюджеты устройства';
       document.getElementById('googleSignInBtn').classList.toggle('hidden',Boolean(user));
-      document.getElementById('googleSignInBtn').disabled=accountBusy;
-      document.getElementById('accountSetupPanel').classList.toggle('hidden',Boolean(user||accountClient||readAccountConfig()));
+      document.getElementById('googleSignInBtn').disabled=accountBusy||!accountClient;
+      document.getElementById('retryGoogleSetupBtn').classList.toggle('hidden',!accountInitFailed||Boolean(user));
+      document.getElementById('retryGoogleSetupBtn').disabled=accountBusy;
       document.getElementById('accountSignedInPanel').classList.toggle('hidden',!user);
       document.getElementById('openAccountBudgetsBtn').textContent=accountWorkspace?'↻ Обновить список личных бюджетов':'☁ Мои личные бюджеты';
       document.getElementById('openAccountBudgetsBtn').disabled=accountBusy;
@@ -3635,7 +3627,6 @@
         await auth.authStateReady();
         const db=dbSdk.getFirestore(app);
         const client={config,auth,db,authSdk,dbSdk};
-        localStorage.setItem(ACCOUNT_CONFIG_KEY,JSON.stringify(config));
         accountClient=client;
         authSdk.onAuthStateChanged(auth,user=>{
           const nextUser=user?.providerData?.some(p=>p.providerId==='google.com')?user:null;
@@ -3697,19 +3688,29 @@
         accountMessage='Не удалось выполнить операцию: '+(error.code||error.message||'ошибка')+'. Проверьте интернет, Google Authentication и опубликованные правила Firestore.';
       }finally{accountBusy=false;renderGoogleAccount();}
     }
+    async function prepareGoogleLogin(){
+      if(accountClient)return;
+      accountInitFailed=false;
+      accountMessage='Подключение Google…';
+      renderGoogleAccount();
+      if(!navigator.onLine){
+        accountInitFailed=true;
+        accountMessage='Для входа через Google нужен интернет.';
+        renderGoogleAccount();return;
+      }
+      try{
+        await initializeGoogleAccount(readAccountConfig());
+        accountMessage='';
+      }catch(error){
+        accountInitFailed=true;
+        accountMessage='Не удалось подключить Google ('+(error.code||'ошибка сети')+'). Повторите подключение.';
+      }
+      renderGoogleAccount();
+    }
     function bindGoogleAccount(){
-      document.getElementById('saveAccountConfigBtn').addEventListener('click',()=>runAccountAction(async()=>{
-        const input=document.getElementById('accountConfigInput');
-        const config=normalizeAccountConfig(parseFirebaseConfigInput(input.value));
-        if(!config)throw Error('Нужна публичная конфигурация проекта '+ACCOUNT_PROJECT_ID);
-        await initializeGoogleAccount(config);input.value='';accountMessage='Готово. Нажмите «Войти через Google».';
-      }));
+      document.getElementById('retryGoogleSetupBtn').addEventListener('click',prepareGoogleLogin);
       document.getElementById('googleSignInBtn').addEventListener('click',()=>runAccountAction(async()=>{
-        if(!accountClient){
-          const config=readAccountConfig();
-          if(!config){document.getElementById('accountSetupPanel').classList.remove('hidden');accountMessage='Настройте Firebase Web App.';return;}
-          await initializeGoogleAccount(config);accountMessage='Готово. Нажмите кнопку входа ещё раз.';return;
-        }
+        if(!accountClient){await prepareGoogleLogin();return;}
         const provider=new accountClient.authSdk.GoogleAuthProvider();
         provider.setCustomParameters({prompt:'select_account'});
         const result=await accountClient.authSdk.signInWithPopup(accountClient.auth,provider);
@@ -4411,8 +4412,8 @@ service cloud.firestore {
     const requestedTab = String(window.location.hash || '').replace(/^#/, '');
     switchTab(['overview', 'bills', 'history', 'statistics', 'goals', 'cloud'].includes(requestedTab) ? requestedTab : 'overview');
     checkCalendarMonthChange();
-    const initialAccountConfig=readAccountConfig();
-    if(initialAccountConfig&&navigator.onLine)initializeGoogleAccount(initialAccountConfig).then(renderGoogleAccount).catch(()=>{accountMessage='Не удалось подготовить вход Google. Попробуйте ещё раз.';renderGoogleAccount();});
+    prepareGoogleLogin();
+    window.addEventListener('online',()=>{if(!accountClient)prepareGoogleLogin();});
   </script>
 
 </body></html>
