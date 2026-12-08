@@ -2696,6 +2696,7 @@
     }
     function cloudPayloadState(payload) {
       const parsed = JSON.parse(payload);
+      if(accountWorkspace&&parsed?.type!=='personal')throw Error('INVALID_ACCOUNT_PAYLOAD');
       if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.bills) || !Array.isArray(parsed.extraIncomes)) throw new Error('INVALID_PAYLOAD');
       return { ...sanitizeSpace(parsed, state.id, state.name, state.icon, state.type, state.roomCode), id: state.id, roomCode: state.roomCode };
     }
@@ -2906,7 +2907,7 @@
         ]);
         if (!stillActive()) return;
         const appName = 'family-budget-preview-' + settings.config.projectId;
-        const fbApp = appSdk.getApps().find(app => app.name === appName) || appSdk.initializeApp(settings.config, appName);
+        const fbApp = privateMode?null:(appSdk.getApps().find(app => app.name === appName) || appSdk.initializeApp(settings.config, appName));
         const auth=privateMode?accountClient.auth:authSdk.getAuth(fbApp);
         await auth.authStateReady();
         if(!stillActive())return;
@@ -3574,6 +3575,7 @@
     }
     function renderGoogleAccount(){
       const user=accountUser;
+      document.getElementById('openDeviceBudgetsBtn').disabled=accountBusy;
       document.getElementById('googleAccountName').textContent=user?(user.displayName||'Мой аккаунт'):'Мой аккаунт';
       document.getElementById('googleAccountEmail').textContent=user?(user.email||'Google'):'Вы не авторизованы';
       document.getElementById('googleAccountAvatar').textContent=user?String(user.displayName||user.email||'G').slice(0,1).toUpperCase():'👤';
@@ -3592,7 +3594,9 @@
       document.querySelectorAll('[data-guest-only]').forEach(el=>el.classList.toggle('hidden',Boolean(accountWorkspace)));
     }
     function closeAccountWorkspaceForms(){
+      document.activeElement?.blur?.();
       document.querySelectorAll('.sheet-backdrop.open').forEach(el=>closeSheet(el));
+      document.getElementById('toastContainer').replaceChildren();
       if(typeof closeReceiptCamera==='function')closeReceiptCamera();
       for(const id of ['expenseTitleInput','expenseAmountInput','extraIncomeSourceInput','extraIncomeAmountInput','importCodeTextarea','joinBudgetLinkInput','newSpaceNameInput'])document.getElementById(id).value='';
       document.getElementById('archiveIncomeRows').replaceChildren();
@@ -3634,8 +3638,9 @@
         localStorage.setItem(ACCOUNT_CONFIG_KEY,JSON.stringify(config));
         accountClient=client;
         authSdk.onAuthStateChanged(auth,user=>{
-          if(accountWorkspace&&user?.uid!==accountWorkspace.uid)leaveAccountWorkspace(true);
-          accountUser=user?.providerData?.some(p=>p.providerId==='google.com')?user:null;
+          const nextUser=user?.providerData?.some(p=>p.providerId==='google.com')?user:null;
+          if(accountWorkspace&&nextUser?.uid!==accountWorkspace.uid)leaveAccountWorkspace(true);
+          accountUser=nextUser;
           renderGoogleAccount();
         });
         accountUser=auth.currentUser?.providerData?.some(p=>p.providerId==='google.com')?auth.currentUser:null;
@@ -3645,6 +3650,7 @@
     }
     async function openGoogleAccountBudgets(){
       if(!accountClient||!accountUser||accountClient.auth.currentUser?.uid!==accountUser.uid)return false;
+      if(accountWorkspace&&accountWorkspace.uid!==accountUser.uid)leaveAccountWorkspace(true);
       const uid=accountUser.uid,projectId=accountClient.config.projectId,epoch=++accountEpoch;
       const api=accountClient.dbSdk;
       const snapshot=await api.getDocsFromServer(api.collection(accountClient.db,'users',uid,'personalBudgets'));
@@ -3673,11 +3679,13 @@
         if(duplicate)throw Error('ACCOUNT_LOCAL_COLLISION');
         const imported=sanitizeSpace({...item.parsed,id,type:'personal',roomCode:item.id},id,'Личный бюджет','🙋‍♀️','personal',item.id);
         spacesStore.spaces.push(imported);
-        saveCloudSettings(privateCloudSettings(item.id,true),id);
+        localStorage.setItem(spaceCloudSettingsKey(id),JSON.stringify(privateCloudSettings(item.id,true)));
         saveCloudBaseline(cloudBaselineStorageKey(id,projectId,item.id),{revision:item.data.revision,remotePayload:item.data.payload,localPayload:JSON.stringify(imported)});
       }
       if(!spacesStore.spaces.some(b=>b.id===state.id))state=spacesStore.spaces[0]||createDefaultSpace('account_local_'+createSecureRoomCode().slice(0,24),'Мой личный бюджет','🙋‍♀️','personal');
-      saveSpacesStore();activateCloudForCurrentBudget();renderAll();switchTab('cloud');
+      spacesStore.activeSpaceId=state.id;
+      if(!spacesStore.spaces.some(b=>b.id===state.id))spacesStore.spaces.unshift(state);
+      persistCurrentWorkspace();activateCloudForCurrentBudget();renderAll();switchTab('cloud');
       accountMessage='Личные бюджеты загружены: '+remote.length+'.';
       renderGoogleAccount();return true;
     }
@@ -3727,8 +3735,11 @@
         }
         if(!accountIdentityMatches())throw Error('ACCOUNT_REQUIRED');
         const token=createSecureRoomCode();
-        cloudSettings=privateCloudSettings(token,false);
-        saveCloudSettings(cloudSettings);saveSpacesStore();
+        const privateSettings=privateCloudSettings(token,false);
+        // Persist the mapping before using it; do not send if local quota prevents safe recovery.
+        localStorage.setItem(spaceCloudSettingsKey(state.id),JSON.stringify(privateSettings));
+        persistCurrentWorkspace();
+        cloudSettings=privateSettings;
         activateCloudForCurrentBudget();renderAll();
         accountMessage='Личный бюджет подключён. Дождитесь статуса синхронизации.';
       }));
@@ -3856,6 +3867,7 @@
           document.getElementById('newSpaceCurrency').value='UAH';
           document.getElementById('partnerSecretInput').value = state.roomCode;
           if(newSettings)saveCloudSettings(newSettings,newSpace.id);
+          if(accountWorkspace&&loadCloudSettings(newSpace.id)?.kind!=='account')throw Error('ACCOUNT_STORAGE_FAILED');
           activateCloudForCurrentBudget();
           closeSheet(spacesSheet);
           renderAll();
