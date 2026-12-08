@@ -278,4 +278,28 @@ assert.ok(html.includes('id="openSettingsTabBtn"'));
 assert.ok(html.includes('html[data-theme="dark"] [class*="bg-[#f8f9fd]"]'));
 assert.ok(html.includes('html[data-theme="dark"] #splitIncomeInputs input'));
 
+
+const resizeReceipt = vm.runInNewContext(between('    function receiptImageDimensions(', '    async function receiptFrameBlob(') + '\nreceiptImageDimensions');
+for(const [width,height] of [[4000,3000],[3000,4000],[200,300],[1000,8000],[1800,1800]]) {
+  const result=resizeReceipt(width,height);
+  assert.ok(result.width*result.height<=2000000);
+  assert.ok(Math.max(result.width,result.height)<=1800);
+  assert.ok(result.width<=width && result.height<=height);
+}
+assert.throws(()=>resizeReceipt(0,100));
+const decodeInvite=vm.runInNewContext(between('    function parseBudgetInvitation(', '    function acceptBudgetInvitation(')+'\nparseBudgetInvitation',{URL,atob:s=>Buffer.from(s,'base64').toString('binary')});
+const invitation={space:{name:'Тест',type:'shared',roomCode:'a'.repeat(64)},config:{projectId:'test',apiKey:'example',unexpected:'omit'}};
+const encodedInvite=encodeURIComponent(Buffer.from(JSON.stringify(invitation),'utf8').toString('base64'));
+for(const url of ['http://localhost:8000/#pair='+encodedInvite,'https://example.com/app/?pair='+encodedInvite]){
+  const parsed=decodeInvite(url);
+  assert.equal(parsed.space.name,'Тест');
+  assert.equal(parsed.space.roomCode,'a'.repeat(64));
+  assert.equal(parsed.config.projectId,'test');
+  assert.equal(parsed.config.unexpected,undefined);
+}
+assert.throws(()=>decodeInvite('https://example.com/'));
+assert.ok(html.includes('getUserMedia'));
+assert.ok(html.includes('worker.recognize(image)'));
+assert.ok(html.includes('joinBudgetLinkBtn'));
+
 console.log('App validation passed');
