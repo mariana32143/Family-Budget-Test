@@ -780,7 +780,29 @@
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0 RC3.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0 RC4 · тест Google.</p></div>
+      <section class="feature-card space-y-3" id="googleAccountCard">
+        <div class="flex items-center gap-3">
+          <div class="w-14 h-14 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center text-2xl font-bold shrink-0" id="googleAccountAvatar">👤</div>
+          <div class="min-w-0"><h2 class="feature-title" id="googleAccountName">Мой аккаунт</h2><p id="googleAccountEmail" class="feature-hint break-words">Вы не авторизованы</p><p id="googleAccountMode" class="feature-hint">Личные бюджеты на всех устройствах</p></div>
+        </div>
+        <button type="button" id="googleSignInBtn" class="feature-button w-full flex items-center justify-center gap-2">
+          <svg width="21" height="21" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94a11.06 11.06 0 0 1-4.8 7.25v6h7.73c4.51-4.16 7.11-10.29 7.11-17.72z"/><path fill="#34A853" d="M24 48c6.48 0 11.91-2.15 15.88-5.82l-7.73-6c-2.15 1.45-4.9 2.31-8.15 2.31-6.26 0-11.57-4.23-13.47-9.91H2.56v6.19A24 24 0 0 0 24 48z"/><path fill="#FBBC05" d="M10.53 28.58a14.4 14.4 0 0 1 0-9.16v-6.19H2.56a24 24 0 0 0 0 21.54z"/><path fill="#EA4335" d="M24 9.51c3.54 0 6.71 1.22 9.2 3.6l6.85-6.85C35.91 2.38 30.47 0 24 0A24 24 0 0 0 2.56 13.23l7.97 6.19C12.43 13.74 17.74 9.51 24 9.51z"/></svg> Войти через Google
+        </button>
+        <div id="accountSetupPanel" class="hidden space-y-2">
+          <p class="feature-hint">Тестовый проект не настроен на этом устройстве. Вставьте публичную конфигурацию Firebase Web App проекта test-21c3d (не сервисный ключ).</p>
+          <textarea id="accountConfigInput" class="feature-control" rows="3" autocomplete="off" spellcheck="false" placeholder="firebaseConfig"></textarea>
+          <button type="button" id="saveAccountConfigBtn" class="feature-button">Настроить вход</button>
+        </div>
+        <div id="accountSignedInPanel" class="hidden space-y-2">
+          <button type="button" id="openAccountBudgetsBtn" class="feature-button primary w-full">☁ Мои личные бюджеты</button>
+          <button type="button" id="saveBudgetToAccountBtn" class="feature-button w-full">Сохранить личный бюджет в аккаунте</button>
+          <button type="button" id="openDeviceBudgetsBtn" class="feature-button w-full hidden">← Локальные и общие бюджеты</button>
+          <button type="button" id="googleSignOutBtn" class="feature-button w-full text-rose-600">Выйти из аккаунта</button>
+        </div>
+        <p id="googleAccountStatus" class="feature-hint" role="status" aria-live="polite"></p>
+        <p class="feature-hint">Личные облачные бюджеты доступны только владельцу Google-аккаунта. Локальные и общие бюджеты остаются отдельными. Не используйте общий профиль браузера для конфиденциальных данных.</p>
+      </section>
       <section class="feature-card">
         <h2 class="feature-title">⚙️ Оформление</h2>
         <label class="feature-hint" for="themePreferenceSelect">Тема приложения (на этом устройстве)</label>
@@ -876,13 +898,13 @@
         <div id="cloudConnectedCard" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span id="cloudConnectedTitle" class="text-xs font-extrabold text-emerald-900">☁️ Облачный бюджет</span>
-            <button type="button" id="disconnectCloudBtn" class="text-[11px] font-bold text-rose-600 hover:underline">
+            <button type="button" id="disconnectCloudBtn" data-guest-only class="text-[11px] font-bold text-rose-600 hover:underline">
               Отключить
             </button>
           </div>
           <p id="cloudPairSummary" class="text-xs text-emerald-800"></p>
           <button type="button" id="retryCloudBtn" class="w-full py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">Повторить синхронизацию</button>
-          <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">Ссылка-приглашение даёт полный доступ к этому бюджету. Отправляйте её только доверенным людям; отзыв индивидуального доступа пока не поддерживается.</p>
+          <p data-guest-only class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">Ссылка-приглашение даёт полный доступ к этому бюджету. Отправляйте её только доверенным людям; отзыв индивидуального доступа пока не поддерживается.</p>
           <div id="cloudConflictPanel" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-3 space-y-2">
             <p class="text-xs font-extrabold text-amber-950">Обнаружены параллельные изменения</p>
             <p class="text-[11px] text-amber-900">Выберите версию целиком. Перед заменой сохраните резервную копию обеих версий.</p>
@@ -892,7 +914,7 @@
               <button type="button" id="resolveRemoteConflictBtn" class="py-2 px-2 rounded-xl bg-amber-600 text-white text-[11px] font-bold">Взять облачную</button>
             </div>
           </div>
-          <div class="flex flex-wrap gap-2">
+          <div data-guest-only class="flex flex-wrap gap-2">
             <button type="button" id="shareInviteLinkBtn" class="ripple-btn flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
               📲 Поделиться бюджетом
             </button>
@@ -902,22 +924,22 @@
           </div>
         </div>
 
-        <div class="feature-row">
+        <div data-guest-only class="feature-row">
           <h3 class="feature-title">Присоединиться к бюджету</h3>
           <p class="feature-hint">Вставьте полную ссылку-приглашение, полученную на компьютере. Даже ссылка localhost подходит — открывать её отдельно не нужно. Firebase настроится автоматически.</p>
           <textarea id="joinBudgetLinkInput" rows="2" autocomplete="off" spellcheck="false" class="feature-control" placeholder="Вставьте ссылку-приглашение"></textarea>
           <button type="button" id="joinBudgetLinkBtn" class="feature-button primary">Присоединиться по ссылке</button>
         </div>
         <div class="space-y-3">
-          <p class="feature-hint">Для первого подключения настройте Firebase в расширенных настройках ниже. Для остальных устройств достаточно приглашения.</p>
-          <div>
+          <p data-guest-only class="feature-hint">Для первого подключения настройте Firebase в расширенных настройках ниже. Для остальных устройств достаточно приглашения.</p>
+          <div data-guest-only>
             <label for="partnerSecretInput" class="block text-xs font-bold text-slate-700 mb-1">
               Код приглашения (для ручного подключения)
             </label>
             <input type="password" id="partnerSecretInput" autocomplete="off" spellcheck="false" placeholder="Вставьте код из приглашения" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-500">
           </div>
 
-          <button type="button" id="connectCloudBtn" class="ripple-btn w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm">
+          <button type="button" id="connectCloudBtn" data-guest-only class="ripple-btn w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm">
             ☁️ Подключить автосинхронизацию
           </button>
           <p id="cloudConnectionDetail" class="cloud-feedback" role="status" aria-live="polite" hidden></p>
@@ -939,7 +961,7 @@
       </div>
 
       <!-- Раздел для разработчиков (скрыт по умолчанию) -->
-      <div class="bg-white rounded-[28px] p-4 sm:p-5 border border-slate-200/70 shadow-xs space-y-3">
+      <div data-guest-only class="bg-white rounded-[28px] p-4 sm:p-5 border border-slate-200/70 shadow-xs space-y-3">
         <button type="button" id="toggleDevPanelBtn" aria-expanded="false" class="ripple-btn w-full flex items-center justify-between gap-2 text-left">
           <div class="flex items-center gap-2">
             <span class="text-base leading-none">🛠️</span>
@@ -1279,10 +1301,19 @@
     let firestoreApi = null;
     let firestoreDb = null;
 
+    // Separate workspace storage from guest budgets. Never select an account workspace from localStorage alone.
+    const ACCOUNT_PROJECT_ID='test-21c3d';
+    const ACCOUNT_CONFIG_KEY='family_budget_google_config_v1';
+    let accountClient=null, accountUser=null, accountWorkspace=null, accountBusy=false, accountEpoch=0, accountInit=null;
+    let accountMessage='';
+    function scopedBudgetKey(key,workspace=null){
+      return workspace?'private_v1:'+encodeURIComponent(workspace.projectId)+':'+encodeURIComponent(workspace.uid)+':'+key:key;
+    }
+    function budgetStorageKey(key){return scopedBudgetKey(key,accountWorkspace);}
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v22';
+    const CACHE_VERSION = 'budget-preview-pwa-v23';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1467,7 +1498,7 @@
 
     function loadSpacesStore() {
       try {
-        const raw = localStorage.getItem(SPACES_STORE_KEY);
+        const raw = localStorage.getItem(budgetStorageKey(SPACES_STORE_KEY));
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.spaces) && parsed.spaces.length) {
@@ -1480,7 +1511,7 @@
         }
 
         // Миграция из старого хранилища, если оно было
-        const legacyRaw = localStorage.getItem('couple_budget_android_pwa_v1');
+        const legacyRaw = accountWorkspace?null:localStorage.getItem('couple_budget_android_pwa_v1');
         if (legacyRaw) {
           const legacyParsed = JSON.parse(legacyRaw);
           const migrated = sanitizeSpace(legacyParsed, 'space_couple', 'Наш бюджет', '💑', 'shared', 'our-family-budget');
@@ -1488,7 +1519,7 @@
         }
       } catch (_) {}
 
-      const initial = createDefaultSpace('space_couple', 'Наш бюджет', '💑', 'shared');
+      const initial = accountWorkspace?createDefaultSpace('account_local_'+createSecureRoomCode().slice(0,24),'Мой личный бюджет','🙋‍♀️','personal'):createDefaultSpace('space_couple', 'Наш бюджет', '💑', 'shared');
       return { activeSpaceId: initial.id, spaces: [initial] };
     }
 
@@ -1502,7 +1533,7 @@
     let state = getActiveSpace();
 
     function pendingSyncStorageKey(spaceId = state.id) {
-      return `couple_budget_pending_sync_v1_${spaceId}`;
+      return budgetStorageKey(`couple_budget_pending_sync_v1_${spaceId}`);
     }
 
     function setPendingLocalSync(value) {
@@ -1523,7 +1554,7 @@
 
 
     function cloudBaselineStorageKey(spaceId, projectId, roomId) {
-      return `couple_budget_baseline_v2_${spaceId}_${projectId}_${roomId}`;
+      return budgetStorageKey(`couple_budget_baseline_v2_${spaceId}_${projectId}_${roomId}`);
     }
     function loadCloudBaseline(key) {
       try {
@@ -1646,16 +1677,17 @@
           spacesStore.spaces.unshift(state);
         }
         spacesStore.activeSpaceId = state.id;
-        localStorage.setItem(SPACES_STORE_KEY, JSON.stringify(spacesStore));
+        localStorage.setItem(budgetStorageKey(SPACES_STORE_KEY), JSON.stringify(spacesStore));
       } catch (_) {}
     }
 
 
-    function spaceCloudSettingsKey(spaceId = state.id) { return `${CLOUD_SETTINGS_KEY}_space_v2_${spaceId}`; }
+    function spaceCloudSettingsKey(spaceId = state.id) { return budgetStorageKey(`${CLOUD_SETTINGS_KEY}_space_v2_${spaceId}`); }
     function loadCloudSettings(spaceId = state.id) {
       try {
         const raw = localStorage.getItem(spaceCloudSettingsKey(spaceId));
         if (raw !== null) return JSON.parse(raw);
+        if(accountWorkspace)return null;
         // Only migrate the previous global settings if they identify this exact budget.
         const old = JSON.parse(localStorage.getItem(CLOUD_SETTINGS_KEY) || 'null');
         const space = spacesStore.spaces.find(item => item.id === spaceId);
@@ -1690,6 +1722,10 @@
     }
     function refreshNewBudgetCloudOptions(reset=false){
       const select=document.getElementById('newSpaceCloudProject');
+      const sharedButton=document.querySelector('[data-space-type="shared"]');
+      sharedButton.disabled=Boolean(accountWorkspace);
+      if(accountWorkspace){selectedNewSpaceType='personal';document.querySelectorAll('.space-type-btn').forEach(b=>{b.classList.toggle('bg-indigo-50',b.dataset.spaceType==='personal');b.classList.toggle('border-indigo-600',b.dataset.spaceType==='personal');});select.replaceChildren(new Option('Личное облако Google','account'));select.value='account';select.disabled=true;updateNewBudgetCloudHint();return;}
+      select.disabled=false;
       const projects=reusableCloudProjects(spacesStore.spaces,loadCloudSettings);
       const previous=select.value;
       select.replaceChildren(new Option('Только на этом устройстве',''));
@@ -1700,6 +1736,7 @@
     }
     function updateNewBudgetCloudHint(){
       const select=document.getElementById('newSpaceCloudProject');
+      if(accountWorkspace){document.getElementById('newSpaceCloudHint').textContent='Доступ только через ваш аккаунт Google.';return;}
       document.getElementById('newSpaceCloudHint').textContent=select.value
         ? 'Новый бюджет получит отдельный ключ. После синхронизации можно отправить приглашение.'
         : select.options.length>1?'Бюджет останется локальным. Для совместной работы выберите облако.'
@@ -2056,7 +2093,7 @@
       el.innerHTML = spacesStore.spaces
         .map(sp => {
           const isCurrent = sp.id === state.id;
-          const kindText = (sp.type === 'personal' ? 'Личный' : 'Общий') + ' · ' + normalizeCurrency(sp.currency) + ' · ' + (loadCloudSettings(sp.id)?.config ? 'Облако' : 'Локально');
+          const kindText = (accountWorkspace?'Аккаунт':sp.type === 'personal' ? 'Личный' : 'Общий') + ' · ' + normalizeCurrency(sp.currency) + ' · ' + (loadCloudSettings(sp.id)?.config ? 'Облако' : 'Локально');
           return `
             <div class="flex items-center justify-between gap-2 p-3 rounded-2xl border ${isCurrent ? 'bg-indigo-50/70 border-indigo-300' : 'bg-slate-50 border-slate-200/80'}">
               <button
@@ -2076,7 +2113,7 @@
               </button>
 
               <div class="flex items-center gap-1 shrink-0">
-                <button
+                ${accountWorkspace?'':`<button
                   type="button"
                   data-action="share-space"
                   data-space-id="${escapeHtml(sp.id)}"
@@ -2084,8 +2121,8 @@
                   title="Поделиться ссылкой на этот бюджет"
                 >
                   🔗 Поделиться
-                </button>
-                ${spacesStore.spaces.length > 1 ? `
+                </button>`}
+                ${!accountWorkspace && spacesStore.spaces.length > 1 ? `
                   <button
                     type="button"
                     data-action="delete-space"
@@ -2104,6 +2141,7 @@
     }
 
     function renderAll() {
+      renderGoogleAccount();
       document.getElementById('monthTitle').textContent = formatMonthTitle(state.monthKey);
       document.getElementById('openNewMonthSheetBtn').disabled = false;
       document.getElementById('spaceHeaderIcon').textContent = state.icon || '💑';
@@ -2581,10 +2619,7 @@
 
       const connectedTitle = document.getElementById('cloudConnectedTitle');
       if (connectedTitle) connectedTitle.textContent = connected ? '✅ Облако подключено' : '☁️ Настройки облака сохранены';
-      if (hasSettings) {
-        document.getElementById('cloudPairSummary').textContent =
-          `Бюджет: «${state.name}» • доступ по защищённой ссылке-приглашению`;
-      }
+      if(hasSettings)document.getElementById('cloudPairSummary').textContent=cloudSettings.kind==='account'?`Бюджет: «${state.name}» • личный доступ Google`:`Бюджет: «${state.name}» • доступ по защищённой ссылке-приглашению`;
 
       if (state.updatedAt) {
         const timeStr = new Date(state.updatedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -2657,7 +2692,7 @@
       cloudConnectionState = 'offline';
     }
     function activeCloudSession(session) {
-      return syncSession === session && state.id === session.spaceId && cloudConnectSequence === session.sequence;
+      return syncSession === session && state.id === session.spaceId && cloudConnectSequence === session.sequence && (!session.privateUid || (accountIdentityMatches()&&accountWorkspace.uid===session.privateUid));
     }
     function cloudPayloadState(payload) {
       const parsed = JSON.parse(payload);
@@ -2848,7 +2883,10 @@
       stopCloudSession();
       const sequence = cloudConnectSequence;
       const spaceId = spaceObj.id;
-      const secret = String(settings?.secret || spaceObj.roomCode || '').trim();
+      const privateMode=settings?.kind==='account';
+      const secret = String(privateMode?settings.docId:(settings?.secret || spaceObj.roomCode || '')).trim();
+      if(privateMode&&(!accountIdentityMatches()||settings.uid!==accountWorkspace.uid||settings.config.projectId!==accountWorkspace.projectId)){cloudConnectionState='error';cloudErrorDetail='Войдите в аккаунт владельца.';renderCloudUi();return;}
+      if(accountWorkspace&&!privateMode){cloudConnectionState='error';cloudErrorDetail='Общие комнаты доступны в режиме устройства.';renderCloudUi();return;}
       const stillActive = () => sequence === cloudConnectSequence && state.id === spaceId;
       pendingLocalSync = loadPendingLocalSync(spaceId);
       if (!/^[a-f0-9]{64}$/i.test(secret)) {
@@ -2869,16 +2907,19 @@
         if (!stillActive()) return;
         const appName = 'family-budget-preview-' + settings.config.projectId;
         const fbApp = appSdk.getApps().find(app => app.name === appName) || appSdk.initializeApp(settings.config, appName);
-        const auth = authSdk.getAuth(fbApp);
+        const auth=privateMode?accountClient.auth:authSdk.getAuth(fbApp);
         await auth.authStateReady();
-        if (!auth.currentUser) await authSdk.signInAnonymously(auth);
-        if (!stillActive()) return;
-        const db = dbSdk.getFirestore(fbApp);
-        const roomId = await makeRoomDocId(secret);
-        if (!stillActive()) return;
-        const ref = dbSdk.doc(db, 'couple_budgets', roomId);
+        if(!stillActive())return;
+        if(privateMode){
+          if(!accountIdentityMatches()||auth.currentUser?.uid!==settings.uid)throw Error('ACCOUNT_REQUIRED');
+        }else if(!auth.currentUser)await authSdk.signInAnonymously(auth);
+        if(!stillActive())return;
+        const db=privateMode?accountClient.db:dbSdk.getFirestore(fbApp);
+        const roomId=privateMode?secret:await makeRoomDocId(secret);
+        if(!stillActive())return;
+        const ref=privateMode?dbSdk.doc(db,'users',settings.uid,'personalBudgets',roomId):dbSdk.doc(db,'couple_budgets',roomId);
         const key = cloudBaselineStorageKey(spaceId, settings.config.projectId, roomId);
-        const session = { sequence, spaceId, ref, db, api: dbSdk, key, baseline: loadCloudBaseline(key), ready: false, inFlight: false, joinOnly: Boolean(settings.joinOnly), startedAt:Date.now(), lastServerAt:0, refreshing:false };
+        const session = { sequence, spaceId, ref, db, api: dbSdk, key, privateUid:privateMode?settings.uid:null, baseline: loadCloudBaseline(key), ready: false, inFlight: false, joinOnly: Boolean(settings.joinOnly), startedAt:Date.now(), lastServerAt:0, refreshing:false };
         syncSession = session;
         firestoreDocRef = ref;
         firestoreDb = db;
@@ -2911,6 +2952,7 @@
     async function buildSpaceShareUrl(spaceObj = state) {
       try {
         const shareSettings = spaceObj.id === state.id ? cloudSettings : loadCloudSettings(spaceObj.id);
+        if(accountWorkspace||shareSettings?.kind==='account'){showToast('Личный облачный бюджет доступен только владельцу аккаунта.','info');return '';}
         if (!shareSettings?.config || shareSettings.joinOnly || !/^[a-f0-9]{64}$/i.test(spaceObj.roomCode)) {
           showToast('Сначала подключите этот бюджет к Firebase.', 'error');
           return '';
@@ -2980,6 +3022,7 @@
     }
  
     function acceptBudgetInvitation(parsed) {
+      if(accountWorkspace){showToast('Сначала откройте локальные и общие бюджеты.','info');return false;}
       const {space,config}=parsed;
       if(!confirm('Открыть приглашение в бюджет «'+space.name+'»?'))return false;
       saveSpacesStore();
@@ -3011,8 +3054,8 @@
     }
 
     function refreshCloudInputs() {
-      document.getElementById('partnerSecretInput').value = state.roomCode || '';
-      document.getElementById('firebaseConfigInput').value = cloudSettings?.config ? JSON.stringify(cloudSettings.config, null, 2) : '';
+      document.getElementById('partnerSecretInput').value = accountWorkspace?'':state.roomCode || '';
+      document.getElementById('firebaseConfigInput').value = !accountWorkspace&&cloudSettings?.config ? JSON.stringify(cloudSettings.config, null, 2) : '';
     }
 
     function activateCloudForCurrentBudget() {
@@ -3376,6 +3419,7 @@
       if (delBtn) {
         const id = delBtn.dataset.spaceId;
         if (spacesStore.spaces.length <= 1) return;
+        if(accountWorkspace)return;
         const candidate = spacesStore.spaces.find(space => space.id === id);
         if (!window.confirm('Удалить бюджет «' + (candidate ? candidate.name : '') + '» с этого устройства? Облачные данные автоматически не удаляются.')) return;
         spacesStore.spaces = spacesStore.spaces.filter(s => s.id !== id);
@@ -3426,15 +3470,18 @@
     }
     async function restoreBudgetBackup(file) {
       if(!file)return;
+      const importWorkspace=budgetStorageKey(SPACES_STORE_KEY);
       const status=document.getElementById('backupStatus');
       if(file.size>20*1024*1024){status.textContent='Файл больше 20 МБ.';return;}
       try {
         const data=JSON.parse(await file.text());
+        if(importWorkspace!==budgetStorageKey(SPACES_STORE_KEY))throw Error('WORKSPACE_CHANGED');
         const restored=buildRestoredBudgets(data);
+        if(accountWorkspace&&restored.some(b=>b.type!=='personal'))throw Error('PERSONAL_ONLY');
         if(!confirm('Восстановить '+restored.length+' бюджетов как независимые локальные копии? Текущие бюджеты останутся без изменений.'))return;
         const next={activeSpaceId:restored[0].id,spaces:[...restored,...spacesStore.spaces.map(b=>b.id===state.id?state:b)]};
         // Persist before switching, so quota errors cannot erase existing data.
-        localStorage.setItem(SPACES_STORE_KEY,JSON.stringify(next));
+        localStorage.setItem(budgetStorageKey(SPACES_STORE_KEY),JSON.stringify(next));
         stopCloudSession();
         spacesStore=next;state=restored[0];
         activateCloudForCurrentBudget();
@@ -3500,7 +3547,195 @@
       document.getElementById('expenseAmountInput').focus();
     }
 
+
+    function normalizeAccountConfig(config){
+      if(config?.projectId!==ACCOUNT_PROJECT_ID||typeof config.apiKey!=='string'||!config.apiKey.trim())return null;
+      const value={projectId:ACCOUNT_PROJECT_ID,apiKey:config.apiKey.trim(),authDomain:ACCOUNT_PROJECT_ID+'.firebaseapp.com'};
+      if(typeof config.appId==='string'&&config.appId)value.appId=config.appId;
+      return value;
+    }
+    function readAccountConfig(){
+      try{
+        const saved=normalizeAccountConfig(JSON.parse(localStorage.getItem(ACCOUNT_CONFIG_KEY)||'null'));
+        if(saved)return saved;
+        if(!accountWorkspace)for(const b of spacesStore.spaces){
+          const config=normalizeAccountConfig(loadCloudSettings(b.id)?.config);
+          if(config)return config;
+        }
+      }catch(_){}
+      return null;
+    }
+    function accountIdentityMatches(){
+      return Boolean(accountWorkspace&&accountClient&&accountUser&&accountClient.auth.currentUser?.uid===accountWorkspace.uid&&accountUser.uid===accountWorkspace.uid&&accountWorkspace.projectId===accountClient.config.projectId);
+    }
+    function privateCloudSettings(docId,joinOnly=false){
+      if(!accountIdentityMatches()||!(/^[a-f0-9]{64}$/.test(docId)))throw Error('ACCOUNT_REQUIRED');
+      return {kind:'account',uid:accountWorkspace.uid,docId,config:accountClient.config,joinOnly};
+    }
+    function renderGoogleAccount(){
+      const user=accountUser;
+      document.getElementById('googleAccountName').textContent=user?(user.displayName||'Мой аккаунт'):'Мой аккаунт';
+      document.getElementById('googleAccountEmail').textContent=user?(user.email||'Google'):'Вы не авторизованы';
+      document.getElementById('googleAccountAvatar').textContent=user?String(user.displayName||user.email||'G').slice(0,1).toUpperCase():'👤';
+      document.getElementById('googleAccountMode').textContent=accountWorkspace?'Личные бюджеты аккаунта':'Локальные и общие бюджеты устройства';
+      document.getElementById('googleSignInBtn').classList.toggle('hidden',Boolean(user));
+      document.getElementById('googleSignInBtn').disabled=accountBusy;
+      document.getElementById('accountSetupPanel').classList.toggle('hidden',Boolean(user||accountClient||readAccountConfig()));
+      document.getElementById('accountSignedInPanel').classList.toggle('hidden',!user);
+      document.getElementById('openAccountBudgetsBtn').textContent=accountWorkspace?'↻ Обновить список личных бюджетов':'☁ Мои личные бюджеты';
+      document.getElementById('openAccountBudgetsBtn').disabled=accountBusy;
+      document.getElementById('openDeviceBudgetsBtn').classList.toggle('hidden',!accountWorkspace);
+      document.getElementById('saveBudgetToAccountBtn').disabled=accountBusy||state.type!=='personal'||Boolean(cloudSettings);
+      document.getElementById('saveBudgetToAccountBtn').textContent=accountWorkspace?'Сохранить текущий бюджет в аккаунте':'Скопировать личный бюджет в аккаунт';
+      document.getElementById('googleSignOutBtn').disabled=accountBusy;
+      document.getElementById('googleAccountStatus').textContent=accountMessage;
+      document.querySelectorAll('[data-guest-only]').forEach(el=>el.classList.toggle('hidden',Boolean(accountWorkspace)));
+    }
+    function closeAccountWorkspaceForms(){
+      document.querySelectorAll('.sheet-backdrop.open').forEach(el=>closeSheet(el));
+      if(typeof closeReceiptCamera==='function')closeReceiptCamera();
+      for(const id of ['expenseTitleInput','expenseAmountInput','extraIncomeSourceInput','extraIncomeAmountInput','importCodeTextarea','joinBudgetLinkInput','newSpaceNameInput'])document.getElementById(id).value='';
+      document.getElementById('archiveIncomeRows').replaceChildren();
+      document.getElementById('archiveBillRows').replaceChildren();
+      archiveEditorSession=null;
+      statusFilter='all';categoryFilter='all';expenseQuery='';
+    }
+    function persistCurrentWorkspace(){
+      const next={activeSpaceId:state.id,spaces:spacesStore.spaces.map(b=>b.id===state.id?state:b)};
+      localStorage.setItem(budgetStorageKey(SPACES_STORE_KEY),JSON.stringify(next));
+    }
+    function leaveAccountWorkspace(force=false){
+      accountEpoch++;
+      if(!accountWorkspace)return true;
+      try{persistCurrentWorkspace();}catch(_){if(!force){accountMessage='Не удалось сохранить локальную копию. Освободите место или скачайте резервную копию.';renderGoogleAccount();return false;}}
+      stopCloudSession();closeAccountWorkspaceForms();
+      accountWorkspace=null;
+      spacesStore=loadSpacesStore();state=getActiveSpace();
+      activateCloudForCurrentBudget();renderAll();switchTab('cloud');
+      return true;
+    }
+    async function initializeGoogleAccount(config){
+      config=normalizeAccountConfig(config);
+      if(!config)throw Error('INVALID_ACCOUNT_CONFIG');
+      if(accountClient)return accountClient;
+      if(accountInit)return accountInit;
+      accountInit=(async()=>{
+        const [appSdk,authSdk,dbSdk]=await Promise.all([
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+        ]);
+        const name='family-budget-preview-account-'+config.projectId;
+        const app=appSdk.getApps().find(a=>a.name===name)||appSdk.initializeApp(config,name);
+        const auth=authSdk.getAuth(app);
+        await auth.authStateReady();
+        const db=dbSdk.getFirestore(app);
+        const client={config,auth,db,authSdk,dbSdk};
+        localStorage.setItem(ACCOUNT_CONFIG_KEY,JSON.stringify(config));
+        accountClient=client;
+        authSdk.onAuthStateChanged(auth,user=>{
+          if(accountWorkspace&&user?.uid!==accountWorkspace.uid)leaveAccountWorkspace(true);
+          accountUser=user?.providerData?.some(p=>p.providerId==='google.com')?user:null;
+          renderGoogleAccount();
+        });
+        accountUser=auth.currentUser?.providerData?.some(p=>p.providerId==='google.com')?auth.currentUser:null;
+        return client;
+      })();
+      try{return await accountInit;}finally{accountInit=null;}
+    }
+    async function openGoogleAccountBudgets(){
+      if(!accountClient||!accountUser||accountClient.auth.currentUser?.uid!==accountUser.uid)return false;
+      const uid=accountUser.uid,projectId=accountClient.config.projectId,epoch=++accountEpoch;
+      const api=accountClient.dbSdk;
+      const snapshot=await api.getDocsFromServer(api.collection(accountClient.db,'users',uid,'personalBudgets'));
+      if(epoch!==accountEpoch||accountClient.auth.currentUser?.uid!==uid||accountUser?.uid!==uid)return false;
+      const remote=[];
+      for(const doc of snapshot.docs){
+        const data=doc.data();
+        if(!(/^[a-f0-9]{64}$/.test(doc.id))||!Number.isSafeInteger(data.revision)||data.revision<1||typeof data.payload!=='string')throw Error('INVALID_ACCOUNT_DOCUMENT');
+        const parsed=JSON.parse(data.payload);
+        if(!parsed||parsed.type!=='personal'||!Array.isArray(parsed.bills)||!Array.isArray(parsed.extraIncomes))throw Error('INVALID_ACCOUNT_PAYLOAD');
+        remote.push({id:doc.id,data,parsed});
+      }
+      if(!accountWorkspace){
+        persistCurrentWorkspace();
+        stopCloudSession();closeAccountWorkspaceForms();
+        accountWorkspace={uid,projectId};
+        const hadCache=Boolean(localStorage.getItem(budgetStorageKey(SPACES_STORE_KEY)));
+        spacesStore=loadSpacesStore();state=getActiveSpace();
+        if(!hadCache&&remote.length)spacesStore={activeSpaceId:null,spaces:[]};
+      }
+      for(const item of remote){
+        const found=spacesStore.spaces.find(b=>loadCloudSettings(b.id)?.docId===item.id);
+        if(found)continue;
+        const id='account_'+item.id;
+        const duplicate=spacesStore.spaces.find(b=>b.id===id);
+        if(duplicate)throw Error('ACCOUNT_LOCAL_COLLISION');
+        const imported=sanitizeSpace({...item.parsed,id,type:'personal',roomCode:item.id},id,'Личный бюджет','🙋‍♀️','personal',item.id);
+        spacesStore.spaces.push(imported);
+        saveCloudSettings(privateCloudSettings(item.id,true),id);
+        saveCloudBaseline(cloudBaselineStorageKey(id,projectId,item.id),{revision:item.data.revision,remotePayload:item.data.payload,localPayload:JSON.stringify(imported)});
+      }
+      if(!spacesStore.spaces.some(b=>b.id===state.id))state=spacesStore.spaces[0]||createDefaultSpace('account_local_'+createSecureRoomCode().slice(0,24),'Мой личный бюджет','🙋‍♀️','personal');
+      saveSpacesStore();activateCloudForCurrentBudget();renderAll();switchTab('cloud');
+      accountMessage='Личные бюджеты загружены: '+remote.length+'.';
+      renderGoogleAccount();return true;
+    }
+    async function runAccountAction(action){
+      if(accountBusy)return;
+      accountBusy=true;accountMessage='Подключение…';renderGoogleAccount();
+      try{await action();}
+      catch(error){
+        accountMessage='Не удалось выполнить операцию: '+(error.code||error.message||'ошибка')+'. Проверьте интернет, Google Authentication и опубликованные правила Firestore.';
+      }finally{accountBusy=false;renderGoogleAccount();}
+    }
+    function bindGoogleAccount(){
+      document.getElementById('saveAccountConfigBtn').addEventListener('click',()=>runAccountAction(async()=>{
+        const input=document.getElementById('accountConfigInput');
+        const config=normalizeAccountConfig(parseFirebaseConfigInput(input.value));
+        if(!config)throw Error('Нужна публичная конфигурация проекта '+ACCOUNT_PROJECT_ID);
+        await initializeGoogleAccount(config);input.value='';accountMessage='Готово. Нажмите «Войти через Google».';
+      }));
+      document.getElementById('googleSignInBtn').addEventListener('click',()=>runAccountAction(async()=>{
+        if(!accountClient){
+          const config=readAccountConfig();
+          if(!config){document.getElementById('accountSetupPanel').classList.remove('hidden');accountMessage='Настройте Firebase Web App.';return;}
+          await initializeGoogleAccount(config);accountMessage='Готово. Нажмите кнопку входа ещё раз.';return;
+        }
+        const provider=new accountClient.authSdk.GoogleAuthProvider();
+        provider.setCustomParameters({prompt:'select_account'});
+        const result=await accountClient.authSdk.signInWithPopup(accountClient.auth,provider);
+        accountUser=result.user;
+        await openGoogleAccountBudgets();
+      }));
+      document.getElementById('openAccountBudgetsBtn').addEventListener('click',()=>runAccountAction(openGoogleAccountBudgets));
+      document.getElementById('openDeviceBudgetsBtn').addEventListener('click',()=>{if(leaveAccountWorkspace())accountMessage='Открыты бюджеты устройства.';renderGoogleAccount();});
+      document.getElementById('googleSignOutBtn').addEventListener('click',()=>runAccountAction(async()=>{
+        if(!leaveAccountWorkspace())return;
+        await accountClient.authSdk.signOut(accountClient.auth);
+        accountUser=null;accountMessage='Вы вышли. Личные бюджеты скрыты.';
+      }));
+      document.getElementById('saveBudgetToAccountBtn').addEventListener('click',()=>runAccountAction(async()=>{
+        if(!accountUser||!accountClient||state.type!=='personal'||cloudSettings)return;
+        if(!confirm(accountWorkspace?'Сохранить этот личный бюджет в аккаунте Google?':'Создать облачную копию текущего личного бюджета? Исходник останется на устройстве.'))return;
+        if(!accountWorkspace){
+          const original=JSON.parse(JSON.stringify(state));
+          if(!await openGoogleAccountBudgets())return;
+          const token=createSecureRoomCode(),id='account_'+token;
+          const copied=sanitizeSpace({...original,id,roomCode:token,type:'personal'},id,original.name,original.icon,'personal',token);
+          spacesStore.spaces.unshift(copied);state=copied;
+        }
+        if(!accountIdentityMatches())throw Error('ACCOUNT_REQUIRED');
+        const token=createSecureRoomCode();
+        cloudSettings=privateCloudSettings(token,false);
+        saveCloudSettings(cloudSettings);saveSpacesStore();
+        activateCloudForCurrentBudget();renderAll();
+        accountMessage='Личный бюджет подключён. Дождитесь статуса синхронизации.';
+      }));
+    }
+
     function bindEvents() {
+      bindGoogleAccount();
       document.getElementById('joinBudgetLinkBtn').addEventListener('click',()=>{
         const input=document.getElementById('joinBudgetLinkInput');
         try{
@@ -3595,9 +3830,11 @@
           const name = (rawName || defaultTitle).slice(0, 32);
           const roomCode = createSecureRoomCode();
           const projectId=document.getElementById('newSpaceCloudProject').value;
-          const config=projectId?reusableCloudProjects(spacesStore.spaces,loadCloudSettings).get(projectId):null;
+          if(accountWorkspace&&!accountIdentityMatches()){showToast('Войдите в аккаунт повторно.','error');return;}
+          if(accountWorkspace)selectedNewSpaceType='personal';
+          const config=accountWorkspace?accountClient.config:(projectId?reusableCloudProjects(spacesStore.spaces,loadCloudSettings).get(projectId):null);
           if(projectId&&!config){showToast('Выбранное облако недоступно. Выберите его повторно.','error');refreshNewBudgetCloudOptions(true);return;}
-          const newSettings=newBudgetCloudSettings(roomCode,config);
+          const newSettings=accountWorkspace?privateCloudSettings(roomCode,false):newBudgetCloudSettings(roomCode,config);
           const newSpace = createDefaultSpace(
             'space_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
             name,
@@ -3622,7 +3859,7 @@
           activateCloudForCurrentBudget();
           closeSheet(spacesSheet);
           renderAll();
-          if(newSettings){switchTab('cloud');showToast('Бюджет создан. После синхронизации можно поделиться ссылкой.','info');}
+          if(newSettings){switchTab('cloud');showToast(accountWorkspace?'Личный бюджет создан. Синхронизируем с аккаунтом.':'Бюджет создан. После синхронизации можно поделиться ссылкой.','info');}
           else showToast(`Создан бюджет «${state.name}»`, 'success');
         } catch (err) {
           console.error('Ошибка создания бюджета:', err);
@@ -3930,6 +4167,7 @@
       }
 
       document.getElementById('connectCloudBtn').addEventListener('click', () => {
+        if(accountWorkspace)return;
         const secret = document.getElementById('partnerSecretInput').value.trim();
         const rawConfig = document.getElementById('firebaseConfigInput').value.trim();
         const parsedConfig = rawConfig ? parseFirebaseConfigInput(rawConfig) : cloudSettings?.config;
@@ -3984,6 +4222,7 @@
       document.getElementById('resolveRemoteConflictBtn').addEventListener('click', () => resolveSyncConflict('remote'));
 
       document.getElementById('disconnectCloudBtn').addEventListener('click', () => {
+        if(accountWorkspace)return;
         stopCloudSession();
         cloudSettings = null;
         saveCloudSettings(null);
@@ -4024,6 +4263,34 @@ service cloud.firestore {
       allow create: if validRoom() && validBudget() && request.resource.data.revision == 1;
       allow update: if validRoom() && validBudget()
         && resource.data.revision is int
+        && request.resource.data.revision == resource.data.revision + 1;
+      allow delete: if false;
+    }
+    match /users/{uid}/personalBudgets/{budgetId} {
+      function isOwner() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'google.com';
+      }
+      function validBudget() {
+        return request.resource.data.keys().hasAll(['payload', 'updatedBy', 'clientId', 'reason', 'updatedAtMs', 'revision', 'serverTime'])
+          && request.resource.data.keys().hasOnly(['payload', 'updatedBy', 'clientId', 'reason', 'updatedAtMs', 'revision', 'serverTime'])
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() < 900000
+          && request.resource.data.updatedBy is string
+          && request.resource.data.clientId is string
+          && request.resource.data.reason is string
+          && request.resource.data.updatedAtMs is int
+          && request.resource.data.revision is int
+          && request.resource.data.revision > 0
+          && request.resource.data.serverTime == request.time;
+      }
+      // Only the Google-authenticated owner may list or read these documents.
+      allow get, list: if isOwner();
+      allow create: if isOwner() && budgetId.matches('[a-f0-9]{64}')
+        && validBudget() && request.resource.data.revision == 1;
+      allow update: if isOwner() && budgetId.matches('[a-f0-9]{64}')
+        && validBudget() && resource.data.revision is int
         && request.resource.data.revision == resource.data.revision + 1;
       allow delete: if false;
     }
@@ -4072,9 +4339,10 @@ service cloud.firestore {
           const jsonStr = decodeURIComponent(escape(atob(rawCode)));
           const parsed = JSON.parse(jsonStr);
           const restored=buildLegacyBudgetCopy(parsed);
+          if(accountWorkspace&&restored.type!=='personal')throw Error('PERSONAL_ONLY');
           if(!confirm('Создать независимую копию «'+restored.name+'»? Существующие бюджеты и облако не изменятся.'))return;
           const next={activeSpaceId:restored.id,spaces:[restored,...spacesStore.spaces.map(b=>b.id===state.id?state:b)]};
-          localStorage.setItem(SPACES_STORE_KEY,JSON.stringify(next));
+          localStorage.setItem(budgetStorageKey(SPACES_STORE_KEY),JSON.stringify(next));
           stopCloudSession();
           spacesStore=next;state=restored;
           activateCloudForCurrentBudget();
@@ -4131,6 +4399,8 @@ service cloud.firestore {
     const requestedTab = String(window.location.hash || '').replace(/^#/, '');
     switchTab(['overview', 'bills', 'history', 'statistics', 'goals', 'cloud'].includes(requestedTab) ? requestedTab : 'overview');
     checkCalendarMonthChange();
+    const initialAccountConfig=readAccountConfig();
+    if(initialAccountConfig&&navigator.onLine)initializeGoogleAccount(initialAccountConfig).then(renderGoogleAccount).catch(()=>{accountMessage='Не удалось подготовить вход Google. Попробуйте ещё раз.';renderGoogleAccount();});
   </script>
 
 </body></html>
