@@ -470,10 +470,10 @@ assert.ok(!html.includes('getAnalytics('));
 
 
 const fullCategories=vm.runInNewContext(between('    const CATEGORIES =', '    const EXTRA_INCOME_CATEGORIES')+'\nCATEGORIES');
-assert.equal(fullCategories.length,20);
-assert.equal(new Set(fullCategories.map(c=>c.id)).size,20);
+assert.equal(fullCategories.length,25);
+assert.equal(new Set(fullCategories.map(c=>c.id)).size,25);
 assert.equal(fullCategories.at(-1).id,'other');
-const addedCategoryIds=["clothing","furniture","appliances","household","beauty","repair","education","pets","gifts","travel","children","sports"];
+const addedCategoryIds=["clothing","furniture","appliances","household","beauty","repair","education","pets","gifts","travel","children","sports","tobacco","alcohol","vaping","gambling","other_habits"];
 const expandedCategoryVM=vm.createContext({CATEGORIES:fullCategories});
 vm.runInContext(financialFunctions+between('    function normalizeCategoryLimits(', '    function renderCategoryLimits('),expandedCategoryVM);
 for(const id of addedCategoryIds){
