@@ -1282,7 +1282,7 @@
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v21';
+    const CACHE_VERSION = 'budget-preview-pwa-v22';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1763,7 +1763,8 @@
     }
 
     function getCategoryMeta(catId) {
-      return expenseCategories(state).find(c=>c.id===catId) || CATEGORIES[CATEGORIES.length-1];
+      if(isGoalCategory(catId)){const goal=(state.goals||[]).find(g=>goalCategory(g.id)===catId);return {id:catId,label:goal?.title||'Архивная цель',icon:'🎯'};}
+      return CATEGORIES.find(c=>c.id===catId)||CATEGORIES[CATEGORIES.length-1];
     }
 
     function getExtraIncomeMeta(catId) {
@@ -3083,10 +3084,10 @@
       const expense=document.getElementById('expenseCategorySelect'),filter=document.getElementById('categoryFilterSelect');
       const options=categories.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.icon+' '+c.label)+'</option>').join('');
       const old=expense.value;
-      expense.innerHTML=options;
+      if(expense.dataset.categoryOptions!==options){expense.innerHTML=options;expense.dataset.categoryOptions=options;}
       expense.value=categories.some(c=>c.id===old)?old:'housing';
       if(categoryFilter!=='all'&&!categories.some(c=>c.id===categoryFilter))categoryFilter='all';
-      filter.innerHTML='<option value="all">Все категории</option>'+options;
+      if(filter.dataset.categoryOptions!==options){filter.innerHTML='<option value="all">Все категории</option>'+options;filter.dataset.categoryOptions=options;}
       filter.value=categoryFilter;
     }
     function populateSelects(){
