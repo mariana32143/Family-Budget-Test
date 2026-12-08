@@ -599,6 +599,12 @@
           <input id="receiptCameraInput" type="file" accept="image/*" capture="environment" class="hidden">
           <input id="receiptGalleryInput" type="file" accept="image/*" class="hidden">
         </div>
+        <div id="receiptCameraPanel" class="feature-row hidden">
+          <p class="feature-hint">Поместите чек целиком в кадр, держите телефон неподвижно. Для длинного чека используйте фото нижней части с итоговой суммой.</p>
+          <video id="receiptCameraVideo" autoplay playsinline muted style="display:block;width:100%;max-height:45vh;object-fit:contain;background:#111827;border-radius:14px"></video>
+          <div class="feature-grid"><button type="button" id="captureReceiptBtn" class="feature-button primary" disabled>📷 Сделать снимок</button><button type="button" id="cancelReceiptCameraBtn" class="feature-button">Отмена</button></div>
+          <button type="button" id="nativeReceiptCameraBtn" class="feature-button">Открыть системную камеру</button>
+        </div>
         <p id="receiptScanStatus" class="text-xs text-slate-600" role="status" aria-live="polite">Фото распознаётся на устройстве. Проверьте сумму перед сохранением.</p>
         <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
           <button type="button" data-filter="all" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shrink-0">
@@ -889,7 +895,14 @@
           </div>
         </div>
 
+        <div class="feature-row">
+          <h3 class="feature-title">Присоединиться к бюджету</h3>
+          <p class="feature-hint">Вставьте полную ссылку-приглашение, полученную на компьютере. Даже ссылка localhost подходит — открывать её отдельно не нужно. Firebase настроится автоматически.</p>
+          <textarea id="joinBudgetLinkInput" rows="2" autocomplete="off" spellcheck="false" class="feature-control" placeholder="Вставьте ссылку-приглашение"></textarea>
+          <button type="button" id="joinBudgetLinkBtn" class="feature-button primary">Присоединиться по ссылке</button>
+        </div>
         <div class="space-y-3">
+          <p class="feature-hint">Для создания новой облачной комнаты: настройте Firebase в разделе «Для разработчиков» ниже.</p>
           <div>
             <label for="partnerSecretInput" class="block text-xs font-bold text-slate-700 mb-1">
               Код приглашения (для ручного подключения)
@@ -1271,7 +1284,7 @@
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v15';
+    const CACHE_VERSION = 'budget-preview-pwa-v16';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1730,6 +1743,7 @@
 
     function switchTab(tabName) {
       try {
+        if (tabName !== 'bills' && typeof closeReceiptCamera === 'function') closeReceiptCamera();
         activeTab = tabName;
         haptic(10);
 
@@ -2744,34 +2758,48 @@
 
 
 
+
+    function parseBudgetInvitation(raw) {
+      if(typeof raw!=='string'||raw.length>24000)throw Error('INVALID_INVITE');
+      const url=new URL(raw.trim());
+      if(!['http:','https:'].includes(url.protocol))throw Error('INVALID_INVITE');
+      const pair=url.hash.startsWith('#pair=')?decodeURIComponent(url.hash.slice(6)):url.searchParams.get('pair');
+      if(!pair)throw Error('INVALID_INVITE');
+      const parsed=JSON.parse(decodeURIComponent(escape(atob(pair))));
+      const roomCode=String(parsed?.space?.roomCode||'').trim();
+      if(!/^[a-f0-9]{64}$/i.test(roomCode)||typeof parsed?.config?.projectId!=='string'||typeof parsed.config.apiKey!=='string'||!parsed.config.projectId||!parsed.config.apiKey)throw Error('INVALID_INVITE');
+      const config=Object.fromEntries(['apiKey','authDomain','databaseURL','projectId','storageBucket','messagingSenderId','appId','measurementId'].filter(k=>typeof parsed.config[k]==='string').map(k=>[k,parsed.config[k]]));
+      return {space:{roomCode,name:String(parsed.space.name||'Общий бюджет').slice(0,32),icon:String(parsed.space.icon||'👥').slice(0,16),type:parsed.space.type==='personal'?'personal':'shared'},config};
+    }
+    function acceptBudgetInvitation(parsed) {
+      const {space,config}=parsed;
+      if(!confirm('Открыть приглашение в бюджет «'+space.name+'»?'))return false;
+      saveSpacesStore();
+      stopCloudSession();
+      const existing=spacesStore.spaces.find(item=>item.roomCode===space.roomCode&&loadCloudSettings(item.id)?.config?.projectId===config.projectId);
+      const joinOnly=!existing||Boolean(loadCloudSettings(existing.id)?.joinOnly);
+      if(existing)state=existing;
+      else {
+        state=sanitizeSpace({},'shared_'+createSecureRoomCode().slice(0,20),space.name,space.icon,space.type,space.roomCode);
+        spacesStore.spaces.unshift(state);
+      }
+      saveSpacesStore();
+      cloudSettings={secret:space.roomCode,config,joinOnly};
+      saveCloudSettings(cloudSettings);
+      pendingLocalSync=loadPendingLocalSync();
+      refreshCloudInputs();
+      showToast('Приглашение принято. Проверяем облачный бюджет…','info');
+      return true;
+    }
     function checkInviteUrlParams() {
       try {
-        const url = new URL(window.location.href);
-        const pair = url.hash.startsWith('#pair=') ? decodeURIComponent(url.hash.slice(6)) : url.searchParams.get('pair');
-        if (!pair) return;
-        url.searchParams.delete('pair');
-        url.hash = '#cloud';
-        window.history.replaceState({}, '', url.toString());
-        const parsed = JSON.parse(decodeURIComponent(escape(atob(pair))));
-        const roomCode = String(parsed?.space?.roomCode || '').trim();
-        const config = parsed?.config;
-        if (!/^[a-f0-9]{64}$/i.test(roomCode) || !config?.projectId || !config?.apiKey) {
-          showToast('Старая или недействительная ссылка. Запросите новое приглашение.', 'error');
-          return;
-        }
-        if (!confirm('Открыть приглашение в бюджет «' + String(parsed.space.name || 'Общий бюджет').slice(0,32) + '»?')) return;
-        const existing = spacesStore.spaces.find(item => item.roomCode === roomCode && loadCloudSettings(item.id)?.config?.projectId === config.projectId);
-        if (existing) state = existing;
-        else {
-          state = sanitizeSpace({}, 'shared_' + createSecureRoomCode().slice(0,20), parsed.space.name || 'Общий бюджет', parsed.space.icon || '👥', parsed.space.type || 'shared', roomCode);
-          spacesStore.spaces.unshift(state);
-        }
-        saveSpacesStore();
-        cloudSettings = { secret: roomCode, config, joinOnly: !existing || Boolean(loadCloudSettings(existing.id)?.joinOnly) };
-        saveCloudSettings(cloudSettings);
-        refreshCloudInputs();
-        showToast('Приглашение принято. Проверяем облачный бюджет…', 'info');
-      } catch (_) { showToast('Не удалось открыть приглашение', 'error'); }
+        const url=new URL(window.location.href);
+        if(!url.hash.startsWith('#pair=')&&!url.searchParams.has('pair'))return;
+        const raw=url.toString();
+        url.searchParams.delete('pair');url.hash='#cloud';
+        window.history.replaceState({},'',url.toString());
+        acceptBudgetInvitation(parseBudgetInvitation(raw));
+      } catch(_) {showToast('Не удалось открыть приглашение. Проверьте полную ссылку.','error');}
     }
 
     function refreshCloudInputs() {
@@ -2876,7 +2904,7 @@
     }
 
     function getServiceWorkerContent() {
-      return `const CACHE_NAME = 'budget-preview-pwa-v15';
+      return `const CACHE_NAME = 'budget-preview-pwa-v16';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
@@ -2972,6 +3000,85 @@ self.addEventListener('fetch', event => {
       return { title: shop ? shop[1] : (merchant ? merchant.slice(0, 100) : 'Покупка по чеку'), category: shop ? shop[2] : 'other', amount, purchaseDate };
     }
 
+
+    let receiptCameraStream=null;
+    let receiptCameraGeneration=0;
+    function closeReceiptCamera(){
+      receiptCameraGeneration++;
+      if(receiptCameraStream){receiptCameraStream.getTracks().forEach(t=>t.stop());receiptCameraStream=null;}
+      const video=document.getElementById('receiptCameraVideo');
+      if(video)video.srcObject=null;
+      document.getElementById('receiptCameraPanel').classList.add('hidden');
+      document.getElementById('captureReceiptBtn').disabled=true;
+    }
+    async function openReceiptCamera(){
+      if(receiptOcrBusy)return;
+      closeReceiptCamera();
+      const status=document.getElementById('receiptScanStatus');
+      const video=document.getElementById('receiptCameraVideo');
+      document.getElementById('receiptCameraPanel').classList.remove('hidden');
+      const generation=receiptCameraGeneration;
+      status.textContent='Запрашиваем доступ к камере…';
+      if(!navigator.mediaDevices?.getUserMedia){status.textContent='Камера внутри страницы недоступна. Используйте системную камеру или загрузку фото.';return;}
+      try{
+        const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1600,max:1920},height:{ideal:1200,max:1920}}});
+        if(generation!==receiptCameraGeneration||activeTab!=='bills'){stream.getTracks().forEach(t=>t.stop());return;}
+        receiptCameraStream=stream;
+        video.srcObject=stream;
+        await video.play();
+        if(generation!==receiptCameraGeneration)return;
+        document.getElementById('captureReceiptBtn').disabled=false;
+        status.textContent='Камера готова. Сфотографируйте чек.';
+      }catch(error){
+        if(generation!==receiptCameraGeneration)return;
+        if(receiptCameraStream){receiptCameraStream.getTracks().forEach(t=>t.stop());receiptCameraStream=null;}
+        video.srcObject=null;
+        status.textContent='Не удалось открыть камеру внутри страницы. Разрешите доступ к камере в Chrome или используйте системную камеру.';
+      }
+    }
+    function receiptImageDimensions(width,height,maxSide=1800,maxPixels=2000000){
+      if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw Error('INVALID_IMAGE');
+      const scale=Math.min(1,maxSide/Math.max(width,height),Math.sqrt(maxPixels/(width*height)));
+      return {width:Math.max(1,Math.floor(width*scale)),height:Math.max(1,Math.floor(height*scale))};
+    }
+    async function receiptFrameBlob(source,width,height){
+      const dims=receiptImageDimensions(width,height);
+      const canvas=document.createElement('canvas');
+      canvas.width=dims.width;canvas.height=dims.height;
+      try{
+        const ctx=canvas.getContext('2d',{alpha:false});
+        if(!ctx)throw Error('CANVAS_UNAVAILABLE');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,dims.width,dims.height);
+        ctx.drawImage(source,0,0,dims.width,dims.height);
+        return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('IMAGE_ENCODE_FAILED')),'image/jpeg',0.88));
+      }finally{canvas.width=1;canvas.height=1;}
+    }
+    async function prepareReceiptImage(file){
+      let bitmap;
+      if(typeof createImageBitmap==='function'){
+        try{bitmap=await createImageBitmap(file);}catch(_){}
+        if(bitmap){try{return await receiptFrameBlob(bitmap,bitmap.width,bitmap.height);}finally{bitmap.close();}}
+      }
+      const url=URL.createObjectURL(file);
+      const img=new Image();
+      try{
+        await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
+        return await receiptFrameBlob(img,img.naturalWidth,img.naturalHeight);
+      }finally{img.src='';URL.revokeObjectURL(url);}
+    }
+    async function captureReceiptFrame(){
+      const video=document.getElementById('receiptCameraVideo');
+      if(!receiptCameraStream||!video.videoWidth||!video.videoHeight||receiptOcrBusy)return;
+      document.getElementById('captureReceiptBtn').disabled=true;
+      const generation=receiptCameraGeneration;
+      try{
+        const blob=await receiptFrameBlob(video,video.videoWidth,video.videoHeight);
+        if(generation!==receiptCameraGeneration)return;
+        closeReceiptCamera();
+        await scanReceiptFile(blob,true);
+      }catch(_){closeReceiptCamera();document.getElementById('receiptScanStatus').textContent='Не удалось сохранить снимок. Попробуйте загрузить фото или ввести расход вручную.';}
+    }
+
     let receiptOcrBusy = false;
     let receiptOcrLoader = null;
     function loadReceiptOcr() {
@@ -2991,7 +3098,7 @@ self.addEventListener('fetch', event => {
       return receiptOcrLoader;
     }
 
-    async function scanReceiptFile(file) {
+    async function scanReceiptFile(file, prepared = false) {
       if (!file || receiptOcrBusy) return;
       const status = document.getElementById('receiptScanStatus');
       if (file.size > 20 * 1024 * 1024) {
@@ -3011,15 +3118,20 @@ self.addEventListener('fetch', event => {
       status.textContent = 'Загрузка распознавания… При первом запуске нужен интернет.';
       let worker;
       try {
+        status.textContent='Уменьшаем фото для распознавания…';
+        const image=prepared?file:await prepareReceiptImage(file);
+        file=null;
+        status.textContent='Загрузка распознавания…';
         const ocr = await loadReceiptOcr();
-        worker = await ocr.createWorker(['ukr', 'eng'], 1, {
+        const mobile=window.matchMedia('(pointer: coarse)').matches;
+        worker = await ocr.createWorker(mobile ? 'ukr' : ['ukr', 'eng'], 1, {
           logger: message => {
             if (message.status === 'recognizing text') {
               status.textContent = 'Распознавание чека… ' + Math.round((message.progress || 0) * 100) + '%';
             }
           }
         });
-        const result = await worker.recognize(file);
+        const result = await worker.recognize(image);
         const receipt = parseReceiptText(result.data.text);
         if (!sameBudget() || document.querySelector('.sheet-backdrop.open')) {
           status.textContent = 'Открыта другая форма или изменился бюджет. Повторите сканирование.';
@@ -3038,7 +3150,8 @@ self.addEventListener('fetch', event => {
         status.textContent = 'Распознавание завершено. Проверьте поля в форме.';
       } catch (error) {
         console.warn('Receipt OCR unavailable:', error);
-        status.textContent = 'Не удалось распознать фото. Проверьте интернет, попробуйте другое фото или добавьте расход вручную.';
+        status.textContent = 'Не удалось распознать фото. Проверьте интернет, попробуйте снимок нижней части чека с итогом или добавьте расход вручную.';
+        showToast('Распознавание не завершено. Расход не сохранён.','error');
       } finally {
         if (worker) { try { await worker.terminate(); } catch (_) {} }
         receiptOcrBusy = false;
@@ -3238,6 +3351,16 @@ self.addEventListener('fetch', event => {
     }
 
     function bindEvents() {
+      document.getElementById('joinBudgetLinkBtn').addEventListener('click',()=>{
+        const input=document.getElementById('joinBudgetLinkInput');
+        try{
+          const invitation=parseBudgetInvitation(input.value);
+          if(!acceptBudgetInvitation(invitation))return;
+          input.value='';
+          renderAll();checkCalendarMonthChange();
+          connectFirestoreSync(cloudSettings,state);
+        }catch(_){showToast('Не удалось прочитать приглашение. Вставьте полную ссылку из подключённого бюджета.','error');}
+      });
       document.getElementById('exportBackupBtn').addEventListener('click',downloadBudgetBackup);
       document.getElementById('restoreBackupBtn').addEventListener('click',()=>document.getElementById('backupFileInput').click());
       document.getElementById('backupFileInput').addEventListener('change',e=>{const file=e.target.files?.[0];e.target.value='';restoreBudgetBackup(file);});
@@ -3450,8 +3573,13 @@ self.addEventListener('fetch', event => {
       document.getElementById('openAddExpenseFromTabBtn').addEventListener('click', () => openExpenseModal(null));
       const cameraInput = document.getElementById('receiptCameraInput');
       const galleryInput = document.getElementById('receiptGalleryInput');
-      document.getElementById('scanReceiptBtn').addEventListener('click', () => cameraInput.click());
-      document.getElementById('uploadReceiptBtn').addEventListener('click', () => galleryInput.click());
+      document.getElementById('scanReceiptBtn').addEventListener('click', openReceiptCamera);
+      document.getElementById('captureReceiptBtn').addEventListener('click', captureReceiptFrame);
+      document.getElementById('cancelReceiptCameraBtn').addEventListener('click', closeReceiptCamera);
+      document.getElementById('nativeReceiptCameraBtn').addEventListener('click',()=>{closeReceiptCamera();history.replaceState({},'', '#bills');cameraInput.click();});
+      window.addEventListener('pagehide',closeReceiptCamera);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)closeReceiptCamera();});
+      document.getElementById('uploadReceiptBtn').addEventListener('click', () => {closeReceiptCamera();history.replaceState({},'', '#bills');galleryInput.click();});
       [cameraInput, galleryInput].forEach(input => input.addEventListener('change', () => {
         const file = input.files?.[0];
         input.value = '';
