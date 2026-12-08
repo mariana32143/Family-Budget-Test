@@ -1066,6 +1066,9 @@
           </button>
         </div>
 
+        <label for="newSpaceCloudProject" class="feature-hint">Хранение нового бюджета</label>
+        <select id="newSpaceCloudProject" class="feature-control"><option value="">Только на этом устройстве</option></select>
+        <p id="newSpaceCloudHint" class="feature-hint">Для общего бюджета выберите облако, чтобы приглашать участников.</p>
         <input type="text" id="newSpaceNameInput" placeholder="Например: Мой личный или Отпуск с друзьями" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500">
 
         <div class="flex items-center gap-2">
@@ -1284,7 +1287,7 @@
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v16';
+    const CACHE_VERSION = 'budget-preview-pwa-v17';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1616,6 +1619,38 @@
     }
 
 
+    function reusableCloudProjects(budgets, readSettings) {
+      const projects=new Map();
+      for(const budget of budgets){
+        const settings=readSettings(budget.id);
+        const config=settings?.config;
+        if(!config?.projectId||!config?.apiKey||settings.joinOnly)continue;
+        if(!projects.has(config.projectId))projects.set(config.projectId,config);
+      }
+      return projects;
+    }
+    function newBudgetCloudSettings(roomCode,config) {
+      if(!config?.projectId||!config?.apiKey||!(/^[a-f0-9]{64}$/i.test(roomCode)))return null;
+      return {secret:roomCode,config:{...config},joinOnly:false};
+    }
+    function refreshNewBudgetCloudOptions(reset=false){
+      const select=document.getElementById('newSpaceCloudProject');
+      const projects=reusableCloudProjects(spacesStore.spaces,loadCloudSettings);
+      const previous=select.value;
+      select.replaceChildren(new Option('Только на этом устройстве',''));
+      for(const projectId of projects.keys())select.add(new Option('Облако · '+projectId,projectId));
+      const preferred=selectedNewSpaceType==='shared'&&projects.size===1?[...projects.keys()][0]:'';
+      select.value=reset?preferred:(projects.has(previous)?previous:'');
+      updateNewBudgetCloudHint();
+    }
+    function updateNewBudgetCloudHint(){
+      const select=document.getElementById('newSpaceCloudProject');
+      document.getElementById('newSpaceCloudHint').textContent=select.value
+        ? 'Новый бюджет получит отдельный ключ. После синхронизации можно отправить приглашение.'
+        : select.options.length>1?'Бюджет останется локальным. Для совместной работы выберите облако.'
+        : 'Чтобы создать облачный бюджет, сначала подключите один бюджет к Firebase или примите приглашение.';
+    }
+
     let cloudSettings = loadCloudSettings();
     let activeTab = 'overview';
     let statusFilter = 'all';
@@ -1728,6 +1763,7 @@
 
     function openSheet(el) {
       if (!el) return;
+      if(el.id==='spacesSheetBackdrop')refreshNewBudgetCloudOptions(true);
       el.classList.add('open');
     }
 
@@ -1923,7 +1959,7 @@
       el.innerHTML = spacesStore.spaces
         .map(sp => {
           const isCurrent = sp.id === state.id;
-          const kindText = sp.type === 'personal' ? 'Личный бюджет' : 'Общий доступ';
+          const kindText = (sp.type === 'personal' ? 'Личный' : 'Общий') + ' · ' + (loadCloudSettings(sp.id)?.config ? 'Облако' : 'Локально');
           return `
             <div class="flex items-center justify-between gap-2 p-3 rounded-2xl border ${isCurrent ? 'bg-indigo-50/70 border-indigo-300' : 'bg-slate-50 border-slate-200/80'}">
               <button
@@ -1938,7 +1974,7 @@
                     <span>${escapeHtml(sp.name)}</span>
                     ${isCurrent ? `<span class="px-1.5 py-0.5 rounded-md bg-indigo-600 text-white text-[10px]">Активен</span>` : ''}
                   </div>
-                  <div class="text-[11px] text-slate-500 truncate">${sp.type === 'personal' ? 'Личный бюджет' : 'Общий доступ • защищённая ссылка-приглашение'}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${kindText}</div>
                 </div>
               </button>
 
@@ -2728,13 +2764,16 @@
     }
 
 
-    function buildSpaceShareUrl(spaceObj = state) {
+    async function buildSpaceShareUrl(spaceObj = state) {
       try {
         const shareSettings = spaceObj.id === state.id ? cloudSettings : loadCloudSettings(spaceObj.id);
         if (!shareSettings?.config || shareSettings.joinOnly || !/^[a-f0-9]{64}$/i.test(spaceObj.roomCode)) {
           showToast('Сначала подключите этот бюджет к Firebase.', 'error');
           return '';
         }
+        const roomId=await makeRoomDocId(spaceObj.roomCode);
+        const baseline=loadCloudBaseline(cloudBaselineStorageKey(spaceObj.id,shareSettings.config.projectId,roomId));
+        if(!baseline||baseline.revision<1){showToast('Дождитесь первой успешной синхронизации этого бюджета.','info');return '';}
         const payload = {
           version: 2,
           space: {
@@ -2904,7 +2943,7 @@
     }
 
     function getServiceWorkerContent() {
-      return `const CACHE_NAME = 'budget-preview-pwa-v16';
+      return `const CACHE_NAME = 'budget-preview-pwa-v17';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
@@ -3206,7 +3245,7 @@ self.addEventListener('fetch', event => {
       copyTextFallback(text, successMsg);
     }
 
-    function handleSpaceListClick(e) {
+    async function handleSpaceListClick(e) {
       const switchBtn = e.target.closest('[data-action="switch-space"]');
       if (switchBtn) {
         const id = switchBtn.dataset.spaceId;
@@ -3228,7 +3267,7 @@ self.addEventListener('fetch', event => {
       if (shareBtn) {
         const id = shareBtn.dataset.spaceId;
         const target = spacesStore.spaces.find(s => s.id === id) || state;
-        const link = buildSpaceShareUrl(target);
+        const link = await buildSpaceShareUrl(target);
         if (link) shareOrCopyText(link, `Ссылка на бюджет «${target.name}» скопирована`);
         return;
       }
@@ -3414,6 +3453,7 @@ self.addEventListener('fetch', event => {
       document.querySelectorAll('.space-type-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           selectedNewSpaceType = btn.dataset.spaceType === 'shared' ? 'shared' : 'personal';
+          refreshNewBudgetCloudOptions(true);
           document.querySelectorAll('.space-type-btn').forEach(b => {
             const active = b.dataset.spaceType === selectedNewSpaceType;
             b.className = active
@@ -3429,6 +3469,7 @@ self.addEventListener('fetch', event => {
         });
       });
 
+      document.getElementById('newSpaceCloudProject').addEventListener('change',updateNewBudgetCloudHint);
       document.getElementById('createSpaceForm').addEventListener('submit', e => {
         e.preventDefault();
         try {
@@ -3437,6 +3478,10 @@ self.addEventListener('fetch', event => {
           const defaultTitle = selectedNewSpaceType === 'personal' ? 'Мой личный бюджет' : 'Общий бюджет';
           const name = (rawName || defaultTitle).slice(0, 32);
           const roomCode = createSecureRoomCode();
+          const projectId=document.getElementById('newSpaceCloudProject').value;
+          const config=projectId?reusableCloudProjects(spacesStore.spaces,loadCloudSettings).get(projectId):null;
+          if(projectId&&!config){showToast('Выбранное облако недоступно. Выберите его повторно.','error');refreshNewBudgetCloudOptions(true);return;}
+          const newSettings=newBudgetCloudSettings(roomCode,config);
           const newSpace = createDefaultSpace(
             'space_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
             name,
@@ -3455,10 +3500,12 @@ self.addEventListener('fetch', event => {
 
           document.getElementById('newSpaceNameInput').value = '';
           document.getElementById('partnerSecretInput').value = state.roomCode;
+          if(newSettings)saveCloudSettings(newSettings,newSpace.id);
           activateCloudForCurrentBudget();
           closeSheet(spacesSheet);
           renderAll();
-          showToast(`Создан бюджет «${state.name}»`, 'success');
+          if(newSettings){switchTab('cloud');showToast('Бюджет создан. После синхронизации можно поделиться ссылкой.','info');}
+          else showToast(`Создан бюджет «${state.name}»`, 'success');
         } catch (err) {
           console.error('Ошибка создания бюджета:', err);
           showToast('Не удалось создать бюджет', 'error');
@@ -3862,13 +3909,13 @@ service cloud.firestore {
         copyTextFallback(rulesText, 'Правила Firestore скопированы');
       });
 
-      document.getElementById('shareInviteLinkBtn').addEventListener('click', () => {
-        const link = buildSpaceShareUrl(state);
+      document.getElementById('shareInviteLinkBtn').addEventListener('click', async () => {
+        const link = await buildSpaceShareUrl(state);
         if (link) shareOrCopyText(link, 'Ссылка на бюджет скопирована');
       });
 
-      document.getElementById('copyInviteLinkBtn').addEventListener('click', () => {
-        const link = buildSpaceShareUrl(state);
+      document.getElementById('copyInviteLinkBtn').addEventListener('click', async () => {
+        const link = await buildSpaceShareUrl(state);
         if (link) copyTextFallback(link, 'Ссылка на бюджет скопирована');
       });
 
