@@ -778,7 +778,7 @@
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0 RC1.</p></div>
       <section class="feature-card">
         <h2 class="feature-title">⚙️ Оформление</h2>
         <label class="feature-hint" for="themePreferenceSelect">Тема приложения (на этом устройстве)</label>
@@ -902,7 +902,7 @@
           <button type="button" id="joinBudgetLinkBtn" class="feature-button primary">Присоединиться по ссылке</button>
         </div>
         <div class="space-y-3">
-          <p class="feature-hint">Для создания новой облачной комнаты: настройте Firebase в разделе «Для разработчиков» ниже.</p>
+          <p class="feature-hint">Для первого подключения настройте Firebase в расширенных настройках ниже. Для остальных устройств достаточно приглашения.</p>
           <div>
             <label for="partnerSecretInput" class="block text-xs font-bold text-slate-700 mb-1">
               Код приглашения (для ручного подключения)
@@ -919,11 +919,11 @@
 
       <!-- Ручной перенос кода вручную -->
       <div class="bg-white rounded-[28px] p-4 sm:p-5 border border-slate-200/70 shadow-xs space-y-3">
-        <h2 class="text-sm font-extrabold text-slate-900">🔁 Ручной перенос кода через мессенджер</h2>
-        <p class="text-xs text-slate-500">Переносит полную копию бюджета, включая доходы, расходы и историю. Отправляйте код только доверенному человеку.</p>
+        <h2 class="text-sm font-extrabold text-slate-900">🔁 Перенос бюджета из старой версии</h2>
+        <p class="text-xs text-slate-500">Импорт создаёт отдельную локальную копию с новым ключом, не заменяет текущие бюджеты. Код содержит незашифрованные финансовые данные; храните его приватно.</p>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="shareCodeBtn" class="ripple-btn py-2.5 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
-            📤 Отправить код
+            📤 Скопировать данные
           </button>
           <button type="button" id="openImportCodeBtn" class="ripple-btn py-2.5 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
             📥 Вставить код
@@ -933,33 +933,18 @@
 
       <!-- Раздел для разработчиков (скрыт по умолчанию) -->
       <div class="bg-white rounded-[28px] p-4 sm:p-5 border border-slate-200/70 shadow-xs space-y-3">
-        <button type="button" id="toggleDevPanelBtn" aria-expanded="true" class="ripple-btn w-full flex items-center justify-between gap-2 text-left">
+        <button type="button" id="toggleDevPanelBtn" aria-expanded="false" class="ripple-btn w-full flex items-center justify-between gap-2 text-left">
           <div class="flex items-center gap-2">
             <span class="text-base leading-none">🛠️</span>
             <div>
-              <div class="text-sm font-extrabold text-slate-900">Для разработчиков</div>
-              <div class="text-[11px] text-slate-500">Экспорт PWA, подключение Firebase и безопасные правила доступа</div>
+              <div class="text-sm font-extrabold text-slate-900">Расширенные настройки Firebase</div>
+              <div class="text-[11px] text-slate-500">Первичная настройка облака и правила доступа</div>
             </div>
           </div>
-          <span id="devPanelChevron" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Скрыть ▴</span>
+          <span id="devPanelChevron" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Открыть ▾</span>
         </button>
 
-        <div id="devPanelContent" class="pt-3 border-t border-slate-100 space-y-4">
-          <div>
-            <p class="text-[11px] font-bold text-slate-600 mb-2">Файлы для GitHub Pages:</p>
-            <div class="grid grid-cols-3 gap-2">
-              <button type="button" id="downloadIndexBtn" class="ripple-btn py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold">
-                ⬇ index.html
-              </button>
-              <button type="button" id="downloadManifestBtn" class="ripple-btn py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold">
-                ⬇ manifest.json
-              </button>
-              <button type="button" id="downloadSwBtn" class="ripple-btn py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold">
-                ⬇ sw.js
-              </button>
-            </div>
-          </div>
-
+        <div id="devPanelContent" class="hidden pt-3 border-t border-slate-100 space-y-4">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
               <label for="firebaseConfigInput" class="block text-xs font-bold text-slate-700">
@@ -1264,7 +1249,7 @@
       <textarea id="importCodeTextarea" rows="5" placeholder="Вставьте сюда код, отправленный из приложения..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-500 mb-3"></textarea>
 
       <button type="button" id="applyImportedCodeBtn" class="ripple-btn w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">
-        Применить код
+        Восстановить как копию
       </button>
     </div>
   </div>
@@ -1287,7 +1272,7 @@
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v19';
+    const CACHE_VERSION = 'budget-preview-pwa-v20';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -2551,8 +2536,9 @@
 
       try {
         const directJson = JSON.parse(trimmed);
-        if (directJson && typeof directJson === 'object' && directJson.projectId) {
-          return directJson;
+        if (directJson && typeof directJson === 'object' && directJson.projectId && directJson.apiKey) {
+          const allowed=['apiKey','authDomain','databaseURL','projectId','storageBucket','messagingSenderId','appId'];
+          return Object.fromEntries(allowed.filter(key=>typeof directJson[key]==='string').map(key=>[key,directJson[key]]));
         }
       } catch (_) {}
 
@@ -3028,75 +3014,6 @@
       }
     }
 
-    function getCleanHtmlForExport() {
-      const clone = document.documentElement.cloneNode(true);
-      clone.querySelector('#receiptOcrLibrary')?.remove();
-      const toastContainer = clone.querySelector('#toastContainer');
-      if (toastContainer) toastContainer.innerHTML = '';
-      const sheets = clone.querySelectorAll('.sheet-backdrop');
-      sheets.forEach(s => s.classList.remove('open'));
-      return '<!DOCTYPE html>\n' + clone.outerHTML;
-    }
-
-    function getManifestContent() {
-      return JSON.stringify({
-        name: 'Наш Бюджет — Тестовая версия',
-        short_name: 'Бюджет TEST',
-        description: 'Личный и семейный бюджет: доходы, счета, история по месяцам и совместный доступ.',
-        lang: 'ru',
-        start_url: './',
-        scope: './',
-        display: 'standalone',
-        orientation: 'portrait',
-        background_color: '#f6f7fc',
-        theme_color: '#5438dc',
-        icons: [
-          { src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }
-        ],
-        shortcuts: [
-          { name: 'Обзор бюджета', short_name: 'Обзор', url: './#overview', icons: [{ src: './icon.svg', sizes: 'any', type: 'image/svg+xml' }] },
-          { name: 'История бюджета', short_name: 'История', url: './#history', icons: [{ src: './icon.svg', sizes: 'any', type: 'image/svg+xml' }] }
-        ]
-      }, null, 2);
-    }
-
-    function getServiceWorkerContent() {
-      return `const CACHE_NAME = 'budget-preview-pwa-v19';
-const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
-self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
-  self.skipWaiting();
-});
-self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('budget-preview-pwa-') && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
-});
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    if (request.mode === 'navigate') {
-      try {
-        const response = await fetch(request);
-        if (response.ok) await cache.put('./index.html', response.clone());
-        return response;
-      } catch (_) {
-        return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
-      }
-    }
-    try {
-      const response = await fetch(request);
-      if (response.ok) await cache.put(request, response.clone());
-      return response;
-    } catch (_) {
-      return (await cache.match(request)) || Response.error();
-    }
-  })());
-});
-`;
-    }
-
     function populateSelects() {
       const expenseCatSelect = document.getElementById('expenseCategorySelect');
       const filterCatSelect = document.getElementById('categoryFilterSelect');
@@ -3429,6 +3346,14 @@ self.addEventListener('fetch', event => {
         const name=String(b.name).slice(0,24)+' (копия)';
         return sanitizeSpace({...b,id,name,roomCode:token},id,name,b.icon,b.type,token);
       });
+    }
+    function buildLegacyBudgetCopy(parsed, tokenGenerator=createSecureRoomCode) {
+      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||!Array.isArray(parsed.bills)||!parsed.bills.every(b=>b&&typeof b==='object'&&!Array.isArray(b)))throw Error('INVALID_LEGACY_BUDGET');
+      const token=tokenGenerator();
+      if(!/^[a-f0-9]{64}$/.test(token))throw Error('INVALID_ROOM');
+      const id='restored_'+token.slice(0,24);
+      const name=String(parsed.name||'Наш бюджет').trim().slice(0,24)+' (копия)';
+      return sanitizeSpace({...parsed,id,name,roomCode:token},id,name,parsed.icon,parsed.type,token);
     }
     function downloadBudgetBackup() {
       const doc=backupDocument(spacesStore.spaces.map(b=>b.id===state.id?state:b));
@@ -4041,8 +3966,10 @@ service cloud.firestore {
       // Ручной перенос кода
       const importSheet = document.getElementById('importCodeSheetBackdrop');
       document.getElementById('shareCodeBtn').addEventListener('click', () => {
-        const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
-        shareOrCopyText(code, 'Код бюджета скопирован');
+        if(!confirm('Код содержит финансовые данные без шифрования. Скопировать для личного переноса?'))return;
+        const {roomCode,id,...financial}=state;
+        const code = btoa(unescape(encodeURIComponent(JSON.stringify(financial))));
+        copyTextFallback(code, 'Код бюджета скопирован');
       });
 
       document.getElementById('openImportCodeBtn').addEventListener('click', () => {
@@ -4062,29 +3989,23 @@ service cloud.firestore {
             showToast('Вставьте код бюджета', 'error');
             return;
           }
+          if(rawCode.length>20*1024*1024)throw Error('IMPORT_TOO_LARGE');
           const jsonStr = decodeURIComponent(escape(atob(rawCode)));
           const parsed = JSON.parse(jsonStr);
-          state = sanitizeSpace(parsed, state.id, parsed.name || state.name, parsed.icon || state.icon, parsed.type || state.type, state.roomCode);
-          state.updatedAt = Date.now();
-          commitStateChange('импорт бюджета');
+          const restored=buildLegacyBudgetCopy(parsed);
+          if(!confirm('Создать независимую копию «'+restored.name+'»? Существующие бюджеты и облако не изменятся.'))return;
+          const next={activeSpaceId:restored.id,spaces:[restored,...spacesStore.spaces.map(b=>b.id===state.id?state:b)]};
+          localStorage.setItem(SPACES_STORE_KEY,JSON.stringify(next));
+          stopCloudSession();
+          spacesStore=next;state=restored;
+          activateCloudForCurrentBudget();
+          document.getElementById('importCodeTextarea').value='';
           closeSheet(importSheet);
-          showToast('Код бюджета применён!', 'success');
+          renderAll();checkCalendarMonthChange();
+          showToast('Локальная копия создана. Облако не подключено.', 'success');
         } catch (_) {
-          showToast('Неверный формат кода', 'error');
+          showToast('Не удалось восстановить код. Проверьте формат и свободное место.', 'error');
         }
-      });
-
-      // Скачивание файлов PWA
-      document.getElementById('downloadIndexBtn').addEventListener('click', () => {
-        downloadFile('index.html', getCleanHtmlForExport(), 'text/html;charset=utf-8');
-      });
-
-      document.getElementById('downloadManifestBtn').addEventListener('click', () => {
-        downloadFile('manifest.json', getManifestContent(), 'application/manifest+json;charset=utf-8');
-      });
-
-      document.getElementById('downloadSwBtn').addEventListener('click', () => {
-        downloadFile('sw.js', getServiceWorkerContent(), 'application/javascript;charset=utf-8');
       });
 
       // Установка PWA
