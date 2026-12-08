@@ -394,7 +394,7 @@
             </button>
             <div class="flex items-center justify-between gap-2">
               <input type="number" inputmode="decimal" id="incomePartner1Input" min="0" step="0.01" max="1000000000" placeholder="0" class="w-full bg-transparent text-2xl font-extrabold text-slate-900 focus:outline-none">
-              <span class="text-base font-bold text-slate-400">₴</span>
+              <span class="text-base font-bold text-slate-400" data-currency-symbol>₴</span>
             </div>
           </div>
 
@@ -406,7 +406,7 @@
             </button>
             <div class="flex items-center justify-between gap-2">
               <input type="number" inputmode="decimal" id="incomePartner2Input" min="0" step="0.01" max="1000000000" placeholder="0" class="w-full bg-transparent text-2xl font-extrabold text-slate-900 focus:outline-none">
-              <span class="text-base font-bold text-slate-400">₴</span>
+              <span class="text-base font-bold text-slate-400" data-currency-symbol>₴</span>
             </div>
           </div>
         </div>
@@ -416,7 +416,7 @@
           <label id="combinedIncomeLabel" for="incomeCombinedInput" class="block text-xs font-bold text-slate-700 mb-1.5">Общий заработок за месяц</label>
           <div class="flex items-center justify-between gap-2">
             <input type="number" inputmode="decimal" id="incomeCombinedInput" min="0" step="0.01" max="1000000000" placeholder="0" class="w-full bg-transparent text-2xl font-extrabold text-slate-900 focus:outline-none">
-            <span class="text-base font-bold text-slate-400">₴</span>
+            <span class="text-base font-bold text-slate-400" data-currency-symbol>₴</span>
           </div>
         </div>
 
@@ -778,7 +778,7 @@
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0 RC1.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0 RC2.</p></div>
       <section class="feature-card">
         <h2 class="feature-title">⚙️ Оформление</h2>
         <label class="feature-hint" for="themePreferenceSelect">Тема приложения (на этом устройстве)</label>
@@ -791,6 +791,11 @@
         <input id="backupFileInput" type="file" accept=".json,application/json" class="hidden">
         <p class="feature-hint">Восстановление создаёт независимые локальные копии, не заменяет существующие бюджеты и не подключает Firebase автоматически.</p>
         <p id="backupStatus" class="feature-hint" role="status" aria-live="polite"></p>
+      </section>
+      <section class="feature-card">
+        <h2 class="feature-title">💱 Валюта текущего бюджета</h2>
+        <select id="currentBudgetCurrency" class="feature-control" aria-label="Валюта текущего бюджета"><option value="UAH">UAH · Украинская гривна (₴)</option><option value="USD">USD · Доллар США ($)</option><option value="EUR">EUR · Евро (€)</option><option value="PLN">PLN · Польский злотый (zł)</option><option value="GBP">GBP · Фунт стерлингов (£)</option><option value="CZK">CZK · Чешская крона (Kč)</option><option value="CHF">CHF · Швейцарский франк (CHF)</option><option value="CAD">CAD · Канадский доллар (CA$)</option><option value="AUD">AUD · Австралийский доллар (A$)</option><option value="RON">RON · Румынский лей (lei)</option><option value="MDL">MDL · Молдавский лей (MDL)</option><option value="SEK">SEK · Шведская крона (SEK)</option><option value="NOK">NOK · Норвежская крона (NOK)</option><option value="DKK">DKK · Датская крона (DKK)</option><option value="TRY">TRY · Турецкая лира (₺)</option><option value="HUF">HUF · Венгерский форинт (Ft)</option></select>
+        <p id="currencySettingsHint" class="feature-hint"></p>
       </section>
       <!-- Управление бюджетами и общий доступ с другими людьми -->
       <div class="bg-white rounded-[28px] p-4 sm:p-5 border border-slate-200/70 shadow-xs space-y-3">
@@ -1051,6 +1056,9 @@
           </button>
         </div>
 
+        <label for="newSpaceCurrency" class="feature-hint">Валюта бюджета</label>
+        <select id="newSpaceCurrency" class="feature-control"><option value="UAH">UAH · Украинская гривна (₴)</option><option value="USD">USD · Доллар США ($)</option><option value="EUR">EUR · Евро (€)</option><option value="PLN">PLN · Польский злотый (zł)</option><option value="GBP">GBP · Фунт стерлингов (£)</option><option value="CZK">CZK · Чешская крона (Kč)</option><option value="CHF">CHF · Швейцарский франк (CHF)</option><option value="CAD">CAD · Канадский доллар (CA$)</option><option value="AUD">AUD · Австралийский доллар (A$)</option><option value="RON">RON · Румынский лей (lei)</option><option value="MDL">MDL · Молдавский лей (MDL)</option><option value="SEK">SEK · Шведская крона (SEK)</option><option value="NOK">NOK · Норвежская крона (NOK)</option><option value="DKK">DKK · Датская крона (DKK)</option><option value="TRY">TRY · Турецкая лира (₺)</option><option value="HUF">HUF · Венгерский форинт (Ft)</option></select>
+        <p class="feature-hint">Все суммы этого бюджета будут в выбранной валюте. Автоматического обмена валют нет.</p>
         <label for="newSpaceCloudProject" class="feature-hint">Хранение нового бюджета</label>
         <select id="newSpaceCloudProject" class="feature-control"><option value="">Только на этом устройстве</option></select>
         <p id="newSpaceCloudHint" class="feature-hint">Для общего бюджета выберите облако, чтобы приглашать участников.</p>
@@ -1092,7 +1100,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="expenseAmountInput" class="block text-xs font-bold text-slate-700 mb-1">Сумма (₴)</label>
+            <label for="expenseAmountInput" class="block text-xs font-bold text-slate-700 mb-1">Сумма (<span data-currency-symbol>₴</span>)</label>
             <input type="number" inputmode="decimal" id="expenseAmountInput" required="" min="0.01" step="0.01" max="1000000000" placeholder="0" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-base font-extrabold text-slate-900 focus:outline-none focus:border-indigo-500">
           </div>
 
@@ -1140,7 +1148,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="extraIncomeAmountInput" class="block text-xs font-bold text-slate-700 mb-1">Сумма (₴)</label>
+            <label for="extraIncomeAmountInput" class="block text-xs font-bold text-slate-700 mb-1">Сумма (<span data-currency-symbol>₴</span>)</label>
             <input type="number" inputmode="decimal" id="extraIncomeAmountInput" required="" min="0.01" step="0.01" max="1000000000" placeholder="0" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-base font-extrabold text-slate-900 focus:outline-none focus:border-emerald-500">
           </div>
 
@@ -1214,7 +1222,7 @@
           <input id="archiveMonthInput" type="month" required class="archive-editor-input">
         </div>
         <div>
-          <label for="archiveBaseIncomeInput" class="block text-xs font-bold mb-1">Основной доход (₴)</label>
+          <label for="archiveBaseIncomeInput" class="block text-xs font-bold mb-1">Основной доход (<span data-currency-symbol>₴</span>)</label>
           <input id="archiveBaseIncomeInput" type="number" inputmode="decimal" min="0" max="1000000000" step="0.01" required class="archive-editor-input">
           <p id="archiveLegacyHint" class="hidden text-xs text-slate-600 mt-1">В старом архиве сохранился только общий доход. Он подставлен как основной; при необходимости разделите его на основной и дополнительные вручную.</p>
         </div>
@@ -1272,7 +1280,7 @@
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v20';
+    const CACHE_VERSION = 'budget-preview-pwa-v21';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1347,6 +1355,7 @@
         name,
         icon,
         type: type === 'personal' ? 'personal' : 'shared',
+        currency: 'UAH',
         roomCode,
         monthKey: getCurrentMonthKey(),
         dismissedMonthBannerKey: null,
@@ -1402,6 +1411,7 @@
         name: String(raw.name || base.name).trim().slice(0, 32) || base.name,
         icon: String(raw.icon || base.icon).slice(0, 6) || base.icon,
         type,
+        currency: normalizeCurrency(raw.currency),
         roomCode: String(raw.roomCode || base.roomCode).trim() || base.roomCode,
         monthKey: typeof raw.monthKey === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw.monthKey) ? raw.monthKey : base.monthKey,
         dismissedMonthBannerKey: typeof raw.dismissedMonthBannerKey === 'string' ? raw.dismissedMonthBannerKey : null,
@@ -1560,6 +1570,8 @@
     }
     function mergeConcurrentBudget(base,local,remote){
       if(!base||!local||!remote)return null;
+      // Different currencies must never silently merge nominal monetary amounts.
+      if((base.currency||'UAH')!==(local.currency||'UAH')||(base.currency||'UAH')!==(remote.currency||'UAH'))return null;
       let conflict=false;
       function choose(b,l,r){
         if(equalSyncValue(l,r))return l;
@@ -1606,7 +1618,7 @@
     function sameFinancialState(left, right) {
       const projection = budget => ({
         monthKey: budget.monthKey,
-        name: budget.name, icon: budget.icon, type: budget.type,
+        name: budget.name, icon: budget.icon, type: budget.type, currency:normalizeCurrency(budget.currency),
         incomeMode: budget.incomeMode,
         partner1Name: budget.partner1Name,
         partner2Name: budget.partner2Name,
@@ -1735,15 +1747,7 @@
       }, type === 'error' ? 8000 : 4000);
     }
 
-    function formatMoney(num) {
-      const value = Number(num) || 0;
-      const hasDecimals = Math.abs(value % 1) > 0.001;
-      const formatted = new Intl.NumberFormat('ru-RU', {
-        minimumFractionDigits: hasDecimals ? 2 : 0,
-        maximumFractionDigits: 2
-      }).format(value);
-      return `${formatted} ₴`;
-    }
+    function formatMoney(num) { return formatBudgetMoney(num,state.currency); }
 
     function escapeHtml(str) {
       return String(str || '')
@@ -1769,6 +1773,25 @@
       return Math.round((n + Number.EPSILON * n) * 100);
     }
 
+    function currencySymbols() { return {"UAH":"₴","USD":"$","EUR":"€","PLN":"zł","GBP":"£","CZK":"Kč","CHF":"CHF","CAD":"CA$","AUD":"A$","RON":"lei","MDL":"MDL","SEK":"SEK","NOK":"NOK","DKK":"DKK","TRY":"₺","HUF":"Ft"}; }
+    function normalizeCurrency(value) {
+      const code=String(value||'').trim().toUpperCase();
+      return Object.prototype.hasOwnProperty.call(currencySymbols(),code)?code:'UAH';
+    }
+    function currencySymbol(value) { return currencySymbols()[normalizeCurrency(value)]; }
+    function formatBudgetMoney(num,currency) {
+      const value=Number(num)||0;
+      const decimals=Math.abs(value%1)>0.001;
+      const formatted=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:decimals?2:0,maximumFractionDigits:2}).format(value);
+      return formatted+' '+currencySymbol(currency);
+    }
+    function canChangeBudgetCurrency(budget,settings) {
+      // Never reinterpret existing amounts or change the denomination of a connected room.
+      return !settings && !['incomePartner1','incomePartner2','incomeCombined'].some(k=>moneyCents(budget[k])>0)
+        && !(budget.bills||[]).some(b=>moneyCents(b.amount)>0||b.paid)
+        && !(budget.extraIncomes||[]).length && !(budget.history||[]).length
+        && !(budget.goals||[]).length && !Object.keys(budget.categoryLimits||{}).length;
+    }
     function normalizeMoney(value) {
       return moneyCents(value) / 100;
     }
@@ -1999,7 +2022,7 @@
       el.innerHTML = spacesStore.spaces
         .map(sp => {
           const isCurrent = sp.id === state.id;
-          const kindText = (sp.type === 'personal' ? 'Личный' : 'Общий') + ' · ' + (loadCloudSettings(sp.id)?.config ? 'Облако' : 'Локально');
+          const kindText = (sp.type === 'personal' ? 'Личный' : 'Общий') + ' · ' + normalizeCurrency(sp.currency) + ' · ' + (loadCloudSettings(sp.id)?.config ? 'Облако' : 'Локально');
           return `
             <div class="flex items-center justify-between gap-2 p-3 rounded-2xl border ${isCurrent ? 'bg-indigo-50/70 border-indigo-300' : 'bg-slate-50 border-slate-200/80'}">
               <button
@@ -2051,6 +2074,12 @@
       document.getElementById('openNewMonthSheetBtn').disabled = false;
       document.getElementById('spaceHeaderIcon').textContent = state.icon || '💑';
       document.getElementById('spacePillLabel').textContent = state.name || 'Наш бюджет';
+      const currency=normalizeCurrency(state.currency);
+      document.querySelectorAll('[data-currency-symbol]').forEach(el=>el.textContent=currencySymbol(currency));
+      const currencySelect=document.getElementById('currentBudgetCurrency');
+      currencySelect.value=currency;
+      currencySelect.disabled=!canChangeBudgetCurrency(state,cloudSettings);
+      document.getElementById('currencySettingsHint').textContent=currencySelect.disabled?'Валюта закреплена за бюджетом с данными или облачным подключением. Для другой валюты создайте новый бюджет.':'Можно изменить валюту пустого локального бюджета. Суммы не конвертируются.';
 
       const isPersonal = state.type === 'personal';
       document.getElementById('heroTotalIncomeTitle').textContent = isPersonal ? 'Мой доход за месяц' : 'Заработали вместе';
@@ -2327,7 +2356,7 @@
       const defaultCategory = isBill ? 'other' : 'other_income';
       row.innerHTML = `
         <label class="text-xs font-bold">Название<input data-field="title" required maxlength="100" type="text" value="${escapeHtml(item.title || '')}"></label>
-        <label class="text-xs font-bold">Сумма (₴)<input data-field="amount" required type="number" inputmode="decimal" min="0" max="1000000000" step="0.01" value="${item.amount == null ? '' : normalizeMoney(item.amount)}"></label>
+        <label class="text-xs font-bold">Сумма (<span data-currency-symbol>${currencySymbol(state.currency)}</span>)<input data-field="amount" required type="number" inputmode="decimal" min="0" max="1000000000" step="0.01" value="${item.amount == null ? '' : normalizeMoney(item.amount)}"></label>
         <label class="text-xs font-bold">Категория<select data-field="category">${categories.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.label)}</option>`).join('')}</select></label>
         ${isBill ? `<label class="flex items-center gap-2 text-xs font-bold"><input data-field="paid" type="checkbox" ${item.paid ? 'checked' : ''}> Оплачено</label>
         <label class="flex items-center gap-2 text-xs font-bold"><input data-field="oneTime" type="checkbox" ${item.oneTime ? 'checked' : ''}> Разовый расход</label>
@@ -2976,14 +3005,14 @@
     }
 
     function exportBudgetCsv() {
-      const rows = [['Месяц', 'Название счёта', 'Категория', 'Сумма', 'Оплачено', 'Тип расхода', 'Дата покупки']];
+      const rows = [['Месяц', 'Название счёта', 'Категория', 'Сумма', 'Валюта', 'Оплачено', 'Тип расхода', 'Дата покупки']];
       for (const entry of [...(state.history || []), {
         monthKey: state.monthKey,
         bills: state.bills
       }]) {
         for (const bill of entry.bills || []) {
           const category = getCategoryMeta(bill.category).label;
-          rows.push([entry.monthKey, bill.title, category, Number(bill.amount) || 0, bill.paid ? 'Да' : 'Нет', bill.oneTime ? 'Разовый' : 'Регулярный', validPurchaseDate(bill.purchaseDate)]);
+          rows.push([entry.monthKey, bill.title, category, Number(bill.amount) || 0, normalizeCurrency(state.currency), bill.paid ? 'Да' : 'Нет', bill.oneTime ? 'Разовый' : 'Регулярный', validPurchaseDate(bill.purchaseDate)]);
         }
       }
       const csv = String.fromCharCode(0xFEFF) + rows.map(row =>
@@ -3185,7 +3214,8 @@
       }
       const spaceId = state.id;
       const monthKey = state.monthKey;
-      const sameBudget = () => state.id === spaceId && state.monthKey === monthKey && activeTab === 'bills';
+      const receiptCurrency=normalizeCurrency(state.currency);
+      const sameBudget = () => state.id === spaceId && state.monthKey === monthKey && normalizeCurrency(state.currency)===receiptCurrency && activeTab === 'bills';
       receiptOcrBusy = true;
       const controls = [document.getElementById('scanReceiptBtn'), document.getElementById('uploadReceiptBtn')];
       controls.forEach(btn => btn.disabled = true);
@@ -3198,7 +3228,7 @@
         status.textContent='Загрузка распознавания…';
         const ocr = await loadReceiptOcr();
         const mobile=window.matchMedia('(pointer: coarse)').matches;
-        worker = await ocr.createWorker(mobile ? 'ukr' : ['ukr', 'eng'], 1, {
+        worker = await ocr.createWorker(receiptCurrency==='UAH'?(mobile?'ukr':['ukr','eng']):({PLN:'pol',CZK:'ces',RON:'ron',MDL:'ron',HUF:'hun',TRY:'tur',SEK:'swe',NOK:'nor',DKK:'dan'}[receiptCurrency]||'eng'), 1, {
           logger: message => {
             if (message.status === 'recognizing text') {
               status.textContent = 'Распознавание чека… ' + Math.round((message.progress || 0) * 100) + '%';
@@ -3220,6 +3250,7 @@
         document.getElementById('expenseOneTimeCheckbox').checked = true;
         const hint = document.getElementById('receiptReviewHint');
         hint.textContent = receipt.amount === null ? 'Итоговая сумма не найдена однозначно. Введите сумму с чека вручную.' : 'Сверьте название, сумму, категорию и дату с чеком. Расход будет сохранён только после подтверждения.';
+        hint.textContent += ' Валюта бюджета: '+normalizeCurrency(state.currency)+'. Убедитесь, что сумма чека указана в этой валюте; конвертации нет.';
         hint.classList.remove('hidden');
         status.textContent = 'Распознавание завершено. Проверьте поля в форме.';
       } catch (error) {
@@ -3391,7 +3422,7 @@
 
     function editCategoryLimit(category) {
       if (!CATEGORIES.some(c=>c.id===category)) return;
-      const raw=prompt('Месячный лимит для «'+getCategoryMeta(category).label+'» (₴). 0 — удалить лимит.', String(state.categoryLimits?.[category]||''));
+      const raw=prompt('Месячный лимит для «'+getCategoryMeta(category).label+'» ('+normalizeCurrency(state.currency)+'). 0 — удалить лимит.', String(state.categoryLimits?.[category]||''));
       if(raw===null)return;
       const value=Number(raw.trim().replace(',','.'));
       if(!Number.isFinite(value)||value<0||value>1e9){showToast('Введите корректную сумму','error');return;}
@@ -3409,11 +3440,11 @@
         if(existing&&confirm('Удалить цель «'+existing.title+'»?')){state.goals=state.goals.filter(g=>g.id!==id);commitStateChange('удаление цели');}
         return;
       }
-      const rawTarget=prompt('Целевая сумма (₴)',String(existing?.target||''));
+      const rawTarget=prompt('Целевая сумма ('+normalizeCurrency(state.currency)+')',String(existing?.target||''));
       if(rawTarget===null)return;
       const target=normalizeMoney(rawTarget.trim().replace(',','.'));
       if(!target){showToast('Введите положительную целевую сумму','error');return;}
-      const rawSaved=prompt('Уже накоплено (₴)',String(existing?.saved||0));
+      const rawSaved=prompt('Уже накоплено ('+normalizeCurrency(state.currency)+')',String(existing?.saved||0));
       if(rawSaved===null)return;
       const n=Number(rawSaved.trim().replace(',','.'));
       if(!Number.isFinite(n)||n<0||n>1e9){showToast('Введите корректную сумму накоплений','error');return;}
@@ -3424,7 +3455,7 @@
     function addToGoal(id) {
       const goal=(state.goals||[]).find(g=>g.id===id);
       if(!goal)return;
-      const raw=prompt('Пополнить «'+goal.title+'» на сумму (₴)','');
+      const raw=prompt('Пополнить «'+goal.title+'» на сумму ('+normalizeCurrency(state.currency)+')','');
       if(raw===null)return;
       const amount=normalizeMoney(raw.trim().replace(',','.'));
       if(!amount||moneyCents(goal.saved)+moneyCents(amount)>1e11){showToast('Введите допустимую положительную сумму','error');return;}
@@ -3442,6 +3473,11 @@
           renderAll();checkCalendarMonthChange();
           connectFirestoreSync(cloudSettings,state);
         }catch(_){showToast('Не удалось прочитать приглашение. Вставьте полную ссылку из подключённого бюджета.','error');}
+      });
+      document.getElementById('currentBudgetCurrency').addEventListener('change',e=>{
+        if(!canChangeBudgetCurrency(state,cloudSettings)){renderAll();return;}
+        state.currency=normalizeCurrency(e.target.value);
+        commitStateChange('валюта бюджета');
       });
       document.getElementById('exportBackupBtn').addEventListener('click',downloadBudgetBackup);
       document.getElementById('restoreBackupBtn').addEventListener('click',()=>document.getElementById('backupFileInput').click());
@@ -3532,6 +3568,7 @@
             selectedNewSpaceType,
             roomCode
           );
+          newSpace.currency=normalizeCurrency(document.getElementById('newSpaceCurrency').value);
           newSpace.partner1Name = selectedNewSpaceType === 'personal' ? name : 'Участник 1';
           newSpace.partner2Name = 'Участник 2';
 
@@ -3542,6 +3579,7 @@
           saveSpacesStore();
 
           document.getElementById('newSpaceNameInput').value = '';
+          document.getElementById('newSpaceCurrency').value='UAH';
           document.getElementById('partnerSecretInput').value = state.roomCode;
           if(newSettings)saveCloudSettings(newSettings,newSpace.id);
           activateCloudForCurrentBudget();
