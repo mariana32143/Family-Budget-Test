@@ -473,7 +473,7 @@ const fullCategories=vm.runInNewContext(between('    const CATEGORIES =', '    c
 assert.equal(fullCategories.length,25);
 assert.equal(new Set(fullCategories.map(c=>c.id)).size,25);
 assert.equal(fullCategories.at(-1).id,'other');
-const addedCategoryIds=["clothing","furniture","appliances","household","beauty","repair","education","pets","gifts","travel","children","sports","tobacco","alcohol","vaping","gambling","other_habits"];
+const addedCategoryIds=["clothing","furniture","appliances","household","beauty","repair","education","pets","gifts","travel","children","sports","tobacco","alcohol","gambling","other_habits","unexpected"];
 const expandedCategoryVM=vm.createContext({CATEGORIES:fullCategories});
 vm.runInContext(financialFunctions+between('    function normalizeCategoryLimits(', '    function renderCategoryLimits('),expandedCategoryVM);
 for(const id of addedCategoryIds){
@@ -483,4 +483,9 @@ for(const id of addedCategoryIds){
 }
 assert.equal(vm.runInContext("normalizeExpenseCategory('saving:goal_1')",expandedCategoryVM),'saving:goal_1');
 
+assert.ok(!fullCategories.some(c=>c.id==='vaping'));
+assert.equal(vm.runInContext("normalizeExpenseCategory('vaping')",expandedCategoryVM),'other_habits');
+assert.equal(vm.runInContext("normalizeCategoryLimits({vaping:50,other_habits:100}).other_habits",expandedCategoryVM),150);
+assert.equal(vm.runInContext("normalizeCategoryLimits({vaping:50}).other_habits",expandedCategoryVM),50);
+assert.ok(!html.includes('Вейпы и расходники'));
 console.log('App validation passed');
