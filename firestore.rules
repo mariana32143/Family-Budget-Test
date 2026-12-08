@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /couple_budgets/{roomId} {
+      function validBudget() {
+        return request.resource.data.keys().hasAll(['payload', 'updatedBy', 'clientId', 'reason', 'updatedAtMs', 'revision', 'serverTime'])
+          && request.resource.data.keys().hasOnly(['payload', 'updatedBy', 'clientId', 'reason', 'updatedAtMs', 'revision', 'serverTime'])
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() < 900000
+          && request.resource.data.updatedBy is string
+          && request.resource.data.clientId is string
+          && request.resource.data.reason is string
+          && request.resource.data.updatedAtMs is int
+          && request.resource.data.revision is int
+          && request.resource.data.revision > 0
+          && request.resource.data.serverTime == request.time;
+      }
+      function validRoom() {
+        return request.auth != null && roomId.matches('room_[a-f0-9]{64}');
+      }
+      // Bearer-link access: the unguessable document ID is not individual membership.
+      allow get: if validRoom();
+      allow list: if false;
+      allow create: if validRoom() && validBudget() && request.resource.data.revision == 1;
+      allow update: if validRoom() && validBudget()
+        && resource.data.revision is int
+        && request.resource.data.revision == resource.data.revision + 1;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "Наш Бюджет — Тестовая версия",
+  "short_name": "Бюджет TEST",
+  "description": "Личный и семейный бюджет: доходы, расходы, история по месяцам и совместный доступ.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7fc",
+  "theme_color": "#5438dc",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Обзор бюджета",
+      "short_name": "Обзор",
+      "url": "./#overview",
+      "icons": [
+        {
+          "src": "./icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "История бюджета",
+      "short_name": "История",
+      "url": "./#history",
+      "icons": [
+        {
+          "src": "./icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}
