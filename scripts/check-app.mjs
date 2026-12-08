@@ -318,4 +318,24 @@ assert.equal(cloudCreate.newBudgetCloudSettings('f'.repeat(64),null),null);
 assert.ok(html.includes('if(newSettings)saveCloudSettings(newSettings,newSpace.id)'));
 assert.ok(html.includes('Дождитесь первой успешной синхронизации'));
 
+
+const compactInvite=vm.runInNewContext(between('    function encodeBudgetInvitation(', '    function acceptBudgetInvitation(')+'\n({encodeBudgetInvitation,parseBudgetInvitation})',{URL,atob:s=>Buffer.from(s,'base64').toString('binary'),btoa:s=>Buffer.from(s,'binary').toString('base64')});
+const compactConfig={projectId:'test-example',apiKey:'AIza'+'x'.repeat(35),appId:'1:123456789012:web:'+'f'.repeat(22),authDomain:'test-example.firebaseapp.com',storageBucket:'test-example.firebasestorage.app',messagingSenderId:'123456789012',measurementId:'G-EXAMPLE'};
+const compactSpace={roomCode:'0123456789abcdef'.repeat(4),name:'Тестовый семейный бюджет',icon:'👥',type:'shared'};
+const compactPrefix='https://example.com/Family-Budget-Test/#pair=';
+const compactLink=compactPrefix+compactInvite.encodeBudgetInvitation(compactSpace,compactConfig);
+const oldCompactLink=compactPrefix+encodeURIComponent(Buffer.from(JSON.stringify({version:2,space:compactSpace,config:compactConfig}),'utf8').toString('base64'));
+const compactParsed=compactInvite.parseBudgetInvitation(compactLink);
+assert.equal(compactParsed.space.roomCode,compactSpace.roomCode);
+for(const key of ['projectId','apiKey','appId','authDomain']) assert.equal(compactParsed.config[key],compactConfig[key]);
+assert.ok(compactLink.length<oldCompactLink.length*0.55);
+assert.equal(compactInvite.parseBudgetInvitation(oldCompactLink).space.name,compactSpace.name);
+const personalCompact=compactInvite.parseBudgetInvitation(compactPrefix+compactInvite.encodeBudgetInvitation({...compactSpace,type:'personal'},{...compactConfig,authDomain:'auth.example.com'}));
+assert.equal(personalCompact.space.type,'personal');
+assert.equal(personalCompact.config.authDomain,'auth.example.com');
+const upperCompact={...compactSpace,roomCode:compactSpace.roomCode.toUpperCase()};
+assert.equal(compactInvite.parseBudgetInvitation(compactPrefix+compactInvite.encodeBudgetInvitation(upperCompact,compactConfig)).space.roomCode,upperCompact.roomCode);
+assert.throws(()=>compactInvite.parseBudgetInvitation(compactPrefix+'3.short.test.key'));
+assert.ok(!compactLink.includes(encodeURIComponent(compactSpace.name)));
+
 console.log('App validation passed');
