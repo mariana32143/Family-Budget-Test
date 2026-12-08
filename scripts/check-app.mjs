@@ -374,4 +374,30 @@ assert.ok(!html.includes('getCleanHtmlForExport'));
 assert.ok(!html.includes('document.documentElement.cloneNode(true)'));
 assert.ok(html.includes('id="devPanelContent" class="hidden'));
 
+
+const currencyTools=vm.runInNewContext(financialFunctions+'\n({normalizeCurrency,formatBudgetMoney,canChangeBudgetCurrency,currencySymbols,budgetTotals})');
+assert.equal(Object.keys(currencyTools.currencySymbols()).length,16);
+assert.equal(currencyTools.normalizeCurrency(undefined),'UAH');
+assert.equal(currencyTools.normalizeCurrency('eur'),'EUR');
+assert.equal(currencyTools.normalizeCurrency('__proto__'),'UAH');
+for(const [code,symbol] of Object.entries(currencyTools.currencySymbols())){
+  assert.ok(currencyTools.formatBudgetMoney(-123.45,code).endsWith(' '+symbol));
+  assert.equal(currencyTools.budgetTotals({type:'personal',currency:code,incomeCombined:100.25,bills:[{amount:30.15,paid:true}]}).cashOnHand,70.1);
+}
+assert.equal(currencyTools.canChangeBudgetCurrency({},null),true);
+assert.equal(currencyTools.canChangeBudgetCurrency({incomeCombined:100},null),false);
+assert.equal(currencyTools.canChangeBudgetCurrency({bills:[{amount:10}]},null),false);
+assert.equal(currencyTools.canChangeBudgetCurrency({history:[{}]},null),false);
+assert.equal(currencyTools.canChangeBudgetCurrency({goals:[{}]},null),false);
+assert.equal(currencyTools.canChangeBudgetCurrency({},{}),false);
+sandbox.currencySource={...sampleBudget,currency:'EUR'};
+const currencyRestored=vm.runInContext("buildRestoredBudgets(backupDocument([currencySource]),()=> 'c'.repeat(64))[0]",ctx);
+assert.equal(currencyRestored.currency,'EUR');
+assert.equal(vm.runInContext("sanitizeSpace({...currencySource,currency:undefined}).currency",ctx),'UAH');
+assert.equal(vm.runInContext("sanitizeSpace({...currencySource,currency:'PLN'}).currency",ctx),'PLN');
+assert.equal(concurrentMerge({...concurrentBase,currency:'EUR'},{...concurrentLocal,currency:'USD'},{...concurrentRemote,currency:'EUR'}),null);
+assert.ok(html.includes("currency:normalizeCurrency(budget.currency)"));
+assert.ok(html.includes("'Сумма', 'Валюта'"));
+assert.ok(html.includes("newSpace.currency=normalizeCurrency"));
+
 console.log('App validation passed');
