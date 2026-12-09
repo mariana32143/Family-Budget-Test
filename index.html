@@ -347,7 +347,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <p id="welcomeStatus" class="feature-hint" role="status" aria-live="polite"></p>
       <p class="feature-hint">Можно начать без аккаунта. Локальные данные остаются в этом браузере.</p>
       <button id="welcomeShareBtn" type="button" class="feature-button">Поделиться приложением</button>
-      <p class="feature-hint">Версия 1.1.2</p>
+      <p class="feature-hint">Версия 1.1.3</p>
     </div>
   </section>
   <!-- Контейнер всплывающих уведомлений -->
@@ -852,7 +852,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.1.2.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.1.3.</p></div>
       <section class="feature-card">
         <h2 class="feature-title">Поделиться приложением</h2>
         <p class="feature-hint">Общая ссылка открывает приветственный экран, не содержит приглашения, ключа комнаты или финансовых данных.</p>
@@ -1238,11 +1238,11 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
             <button type="button" id="expensePhotoCameraBtn" class="feature-button">📷 Добавить снимок</button>
             <button type="button" id="expensePhotoGalleryBtn" class="feature-button">🖼 Добавить из галереи</button>
           </div>
-          <input id="expensePhotoCameraInput" type="file" accept="image/*" capture="environment" hidden>
           <input id="expensePhotoGalleryInput" type="file" accept="image/*" multiple hidden>
           <div id="expensePhotoGrid" class="purchase-photo-grid" aria-label="Прикреплённые фото"></div>
           <p id="expensePhotoStatus" class="feature-hint" role="status" aria-live="polite"></p>
           <p id="expenseDraftStatus" class="feature-hint" role="status" aria-live="polite"></p>
+          <button id="keepExpenseDraftBtn" type="button" class="feature-button">Сохранить черновик и закрыть</button>
         </section>
         <label class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200/80 cursor-pointer">
           <input type="checkbox" id="expensePaidCheckbox" class="w-5 h-5 rounded accent-emerald-600">
@@ -1261,7 +1261,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     <video id="purchaseCameraVideo" autoplay muted playsinline style="display:block;width:100%;max-height:60vh;object-fit:contain;background:#111827;border-radius:12px"></video>
     <p id="purchaseCameraStatus" class="feature-hint" role="status" aria-live="polite"></p>
     <button id="capturePurchaseCameraBtn" type="button" class="feature-button primary" disabled>📷 Сделать фото</button>
-    <button id="nativePurchaseCameraBtn" type="button" class="feature-button">Открыть камеру телефона</button>
+    <button id="cameraGalleryFallbackBtn" type="button" class="feature-button">Выбрать готовые фото из галереи</button>
+    <p class="feature-hint">Если хотите воспользоваться обычной камерой телефона, откройте её отдельно, сделайте снимки и вернитесь сюда. Черновик сохраняется на устройстве.</p>
   </dialog>
 
   <dialog id="purchasePhotoDialog" class="feature-card" aria-labelledby="purchasePhotoTitle" style="position:fixed;inset:0;margin:auto;width:min(95vw,680px);max-height:95vh;overflow:auto;color:inherit">
@@ -1433,7 +1434,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v41';
+    const CACHE_VERSION = 'budget-preview-pwa-v42';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -3570,32 +3571,66 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       session.photoScheduled=true;
       queueMicrotask(()=>{session.photoScheduled=false;if(activeCloudSession(session)&&!pendingLocalSync)syncBudgetPhotos();});
     }
-    // Session-scoped draft metadata survives a reload; image blobs live in IndexedDB.
+    // Persistent, workspace-scoped draft metadata survives tab recreation; image blobs live in IndexedDB.
     let purchaseCameraStream=null,purchaseCameraSequence=0,purchaseCameraBusy=false;
     const expenseDraftFieldIds=['expenseTitleInput','expenseAmountInput','expenseCategorySelect','expensePurchaseDateInput','expensePaidCheckbox','expenseOneTimeCheckbox'];
     function expenseDraftStorageKey(scope,month){return 'family-budget-expense-draft-v1:'+encodeURIComponent(scope)+':'+month;}
     function validExpenseDraft(draft,scope,month,currency){
       return Boolean(draft&&draft.scope===scope&&draft.month===month&&draft.currency===currency&&typeof draft.billId==='string'&&typeof draft.newId==='string'&&/^bill_[A-Za-z0-9_-]{1,90}$/.test(draft.newId)&&draft.fields&&typeof draft.fields==='object'&&Array.isArray(draft.items)&&draft.items.length<=10&&draft.items.every(item=>item&&validPurchasePhotoRef(item.ref)&&typeof item.isNew==='boolean')&&new Set(draft.items.map(item=>item.ref)).size===draft.items.length);
     }
+    function loadStoredExpenseDraft(key,scope,month,currency,persistent,legacy){
+      let draft=null;
+      // Prefer the durable copy; an old tab-scoped draft is a migration fallback.
+      for(const storage of [persistent,legacy]){
+        try{
+          const value=JSON.parse(storage.getItem(key)||'null');
+          if(validExpenseDraft(value,scope,month,currency)){draft=value;break;}
+        }catch(_){}
+      }
+      return draft;
+    }
+    function writeStoredExpenseDraft(key,draft,persistent,legacy){
+      // The old tab copy is removed only after the durable write succeeds.
+      try{persistent.setItem(key,JSON.stringify(draft));}catch(_){return false;}
+      try{legacy.removeItem(key);}catch(_){}
+      return true;
+    }
+    function removeStoredExpenseDraft(key,newId,persistent,legacy){
+      for(const storage of [persistent,legacy]){
+        try{
+          const value=JSON.parse(storage.getItem(key)||'null');
+          if(value?.newId===newId)storage.removeItem(key);
+        }catch(_){}
+      }
+    }
     function readExpenseDraft(){
-      const scope=purchasePhotoScope(),month=state.monthKey;
-      try{
-        const key=expenseDraftStorageKey(scope,month),draft=JSON.parse(sessionStorage.getItem(key)||'null');
-        if(!validExpenseDraft(draft,scope,month,normalizeCurrency(state.currency)))return null;
-        if(!draft.billId&&state.bills.some(b=>b.id===draft.newId)){sessionStorage.removeItem(key);return null;}
-        return draft;
-      }catch(_){return null;}
+      const scope=purchasePhotoScope(),month=state.monthKey,key=expenseDraftStorageKey(scope,month);
+      const draft=loadStoredExpenseDraft(key,scope,month,normalizeCurrency(state.currency),localStorage,sessionStorage);
+      if(!draft)return null;
+      if(!draft.billId&&state.bills.some(b=>b.id===draft.newId)){removeStoredExpenseDraft(key,draft.newId,localStorage,sessionStorage);return null;}
+      return draft;
     }
     function saveExpenseDraft(session=expensePhotoSession){
       if(!expensePhotoCurrent(session))return false;
       const fields=Object.fromEntries(expenseDraftFieldIds.map(id=>{const el=document.getElementById(id);return [id,el.type==='checkbox'?el.checked:el.value];}));
       const draft={scope:session.scope,month:session.month,currency:session.currency,billId:session.billId,newId:session.newId,original:session.original,fields,items:session.items.map(item=>({ref:item.ref,isNew:item.isNew}))};
-      try{sessionStorage.setItem(expenseDraftStorageKey(session.scope,session.month),JSON.stringify(draft));return true;}
-      catch(_){document.getElementById('expenseDraftStatus').textContent='Не удалось сохранить черновик. Не закрывайте страницу до сохранения расхода.';return false;}
+      const key=expenseDraftStorageKey(session.scope,session.month);
+      if(writeStoredExpenseDraft(key,draft,localStorage,sessionStorage))return true;
+      // Keep a best-effort tab-local copy, but never report a durable save.
+      try{sessionStorage.setItem(key,JSON.stringify(draft));}catch(_){}
+      document.getElementById('expenseDraftStatus').textContent='Не удалось сохранить черновик на устройстве. Не закрывайте страницу; сохраните расход.';
+      return false;
     }
     function clearExpenseDraft(session){
       if(!session)return;
-      try{sessionStorage.removeItem(expenseDraftStorageKey(session.scope,session.month));}catch(_){}
+      removeStoredExpenseDraft(expenseDraftStorageKey(session.scope,session.month),session.newId,localStorage,sessionStorage);
+    }
+    function keepExpenseDraft(){
+      const session=expensePhotoSession;
+      if(!expensePhotoCurrent(session)||session.loading||session.saving)return;
+      if(!saveExpenseDraft(session)){showToast('Не удалось сохранить черновик. Не закрывайте форму.','error');return;}
+      closePurchaseCamera();closeSheet(document.getElementById('expenseSheetBackdrop'));resetExpensePhoto();
+      showToast('Черновик сохранён. Нажмите «+ Расход», чтобы продолжить новый расход, или откройте редактируемую покупку.','success');
     }
     function restoreExpenseDraft(){
       if(document.body.dataset.landing!=='false'||temporaryWelcomeBudgets.has(state)||expensePhotoSession||document.querySelector('.sheet-backdrop.open'))return false;
@@ -3617,11 +3652,11 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       const video=document.getElementById('purchaseCameraVideo');video.srcObject=null;
       const dialog=document.getElementById('purchaseCameraDialog');if(dialog.open)dialog.close();
     }
-    function openNativePurchaseCamera(){
+    function choosePurchasePhotosFromGallery(){
       const session=expensePhotoSession;
       if(!expensePhotoCurrent(session)||session.items.length>=10||session.loading||session.saving)return;
-      if(!saveExpenseDraft(session)){showToast('Не удалось сохранить черновик. Сохраните расход или выберите фото из галереи.','error');return;}
-      closePurchaseCamera();document.getElementById('expensePhotoCameraInput').click();
+      if(!saveExpenseDraft(session)){showToast('Не удалось сохранить черновик. Сохраните расход перед выходом из приложения.','error');return;}
+      closePurchaseCamera();document.getElementById('expensePhotoGalleryInput').click();
     }
     async function openPurchaseCamera(){
       const session=expensePhotoSession;
@@ -3629,7 +3664,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       saveExpenseDraft(session);closePurchaseCamera();
       const dialog=document.getElementById('purchaseCameraDialog'),status=document.getElementById('purchaseCameraStatus'),capture=document.getElementById('capturePurchaseCameraBtn');
       const sequence=++purchaseCameraSequence;capture.disabled=true;status.textContent='Подключаем камеру…';dialog.showModal();
-      if(!navigator.mediaDevices?.getUserMedia){status.textContent='Камера внутри браузера недоступна. Используйте камеру телефона.';return;}
+      if(!navigator.mediaDevices?.getUserMedia){status.textContent='Камера внутри браузера недоступна. Сделайте фото обычной камерой отдельно и выберите готовые снимки из галереи.';return;}
       try{
         const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2400},height:{ideal:2400}}});
         if(sequence!==purchaseCameraSequence||!dialog.open||!expensePhotoCurrent(session)){stream.getTracks().forEach(track=>track.stop());return;}
@@ -3637,7 +3672,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         const video=document.getElementById('purchaseCameraVideo');video.srcObject=stream;await video.play();
         if(sequence!==purchaseCameraSequence||!dialog.open)return;
         status.textContent='Наведите камеру на часть чека. Фото: '+session.items.length+' / 10.';capture.disabled=false;
-      }catch(_){if(sequence===purchaseCameraSequence){if(purchaseCameraStream)purchaseCameraStream.getTracks().forEach(track=>track.stop());purchaseCameraStream=null;status.textContent='Не удалось открыть камеру в браузере. Разрешите доступ к камере или используйте кнопку камеры телефона.';}}
+      }catch(_){if(sequence===purchaseCameraSequence){if(purchaseCameraStream)purchaseCameraStream.getTracks().forEach(track=>track.stop());purchaseCameraStream=null;status.textContent='Не удалось открыть камеру в браузере. Разрешите доступ или добавьте готовые снимки из галереи.';}}
     }
     async function capturePurchaseCamera(){
       const session=expensePhotoSession,video=document.getElementById('purchaseCameraVideo'),status=document.getElementById('purchaseCameraStatus'),capture=document.getElementById('capturePurchaseCameraBtn');
@@ -3701,7 +3736,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       expensePhotoSession=session;
       if(draft){
         for(const id of expenseDraftFieldIds){const el=document.getElementById(id),value=draft.fields[id];if(el.type==='checkbox')el.checked=Boolean(value);else if(typeof value==='string')el.value=value;}
-        document.getElementById('expenseDraftStatus').textContent='Черновик восстановлен. Проверьте данные и продолжайте добавлять фото.';
+        document.getElementById('expenseDraftStatus').textContent='Черновик восстановлен с устройства. Проверьте данные и продолжайте добавлять фото.';
       }
       document.querySelector('#expenseForm button[type="submit"]').disabled=session.loading;
       renderExpensePhotos(session);
@@ -3805,6 +3840,11 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       accountRestoreAllowed=false;
       const saved=draft||readExpenseDraft();
       if(!draft&&saved&&saved.billId===(billId||''))draft=saved;
+      if(!draft&&saved&&saved.billId!==(billId||'')){
+        if(!confirm('В этом бюджете есть другой незавершённый расход. Открыть его вместо нового?'))return;
+        if(saved.billId&&!state.bills.some(b=>b.id===saved.billId)){showToast('Исходный расход удалён. Черновик сохранён на устройстве.','error');return;}
+        billId=saved.billId||null;draft=saved;
+      }
       const sheet = document.getElementById('expenseSheetBackdrop');
       const titleEl = document.getElementById('expenseSheetTitle');
       const idInput = document.getElementById('editingExpenseId');
@@ -4693,14 +4733,15 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       const expenseSheet = document.getElementById('expenseSheetBackdrop');
       document.getElementById('fabAddExpense').addEventListener('click', () => openExpenseModal(null));
       document.getElementById('openAddExpenseFromTabBtn').addEventListener('click', () => openExpenseModal(null));
-      const cameraInput=document.getElementById('expensePhotoCameraInput'),galleryInput=document.getElementById('expensePhotoGalleryInput');
+      const galleryInput=document.getElementById('expensePhotoGalleryInput');
       document.getElementById('expensePhotoCameraBtn').addEventListener('click',openPurchaseCamera);
-      document.getElementById('expensePhotoGalleryBtn').addEventListener('click',()=>{saveExpenseDraft();galleryInput.click();});
+      document.getElementById('expensePhotoGalleryBtn').addEventListener('click',choosePurchasePhotosFromGallery);
       document.getElementById('capturePurchaseCameraBtn').addEventListener('click',capturePurchaseCamera);
       document.getElementById('closePurchaseCameraBtn').addEventListener('click',closePurchaseCamera);
-      document.getElementById('nativePurchaseCameraBtn').addEventListener('click',openNativePurchaseCamera);
+      document.getElementById('cameraGalleryFallbackBtn').addEventListener('click',choosePurchasePhotosFromGallery);
+      document.getElementById('keepExpenseDraftBtn').addEventListener('click',keepExpenseDraft);
       document.getElementById('purchaseCameraDialog').addEventListener('cancel',e=>{e.preventDefault();closePurchaseCamera();});
-      for(const input of [cameraInput,galleryInput])input.addEventListener('change',()=>{const files=Array.from(input.files||[]);input.value='';attachExpensePhotos(files);});
+      galleryInput.addEventListener('change',()=>{const files=Array.from(galleryInput.files||[]);galleryInput.value='';attachExpensePhotos(files);});
       document.getElementById('previousPurchasePhotoBtn').addEventListener('click',()=>movePurchaseGallery(-1));
       document.getElementById('nextPurchasePhotoBtn').addEventListener('click',()=>movePurchaseGallery(1));
       document.getElementById('purchasePhotoDialog').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();movePurchaseGallery(e.key==='ArrowLeft'?-1:1);}});
@@ -5164,7 +5205,8 @@ service cloud.firestore {
     checkCalendarMonthChange();
     if(shouldOpenWelcome(window.location.href,!temporaryWelcomeBudgets.has(state),invitationAccepted)||explicitWelcome&&!invitationAccepted)showWelcomePage();else showBudgetWorkspace();
     accountRestoreAllowed=!explicitWelcome&&!invitationAccepted;
-    if(accountRestoreAllowed&&restoreExpenseDraft())accountRestoreAllowed=false;
+    let startupWorkspaceMode='';try{startupWorkspaceMode=localStorage.getItem(ACCOUNT_MODE_KEY)||'';}catch(_){}
+    if(accountRestoreAllowed&&startupWorkspaceMode!=='account'&&restoreExpenseDraft())accountRestoreAllowed=false;
     prepareGoogleLogin();
     window.addEventListener('online',()=>{if(!accountClient)prepareGoogleLogin();});
   </script>

@@ -282,7 +282,7 @@ for(const url of ['http://localhost:8000/#pair='+encodedInvite,'https://example.
   assert.equal(parsed.config.unexpected,undefined);
 }
 assert.throws(()=>decodeInvite('https://example.com/'));
-assert.ok(html.includes('capture="environment"'));
+assert.ok(!html.includes('capture="environment"'));
 assert.ok(html.includes("indexedDB.open('family-budget-purchase-photos-v1',1)"));
 assert.ok(html.includes('joinBudgetLinkBtn'));
 
@@ -616,9 +616,33 @@ assert.equal(restoreMode('account',false,false),false);
   assert.equal(check.validExpenseDraft({...draft,items:[draft.items[0],draft.items[0]]},draft.scope,draft.month,draft.currency),false);
   assert.notEqual(check.expenseDraftStorageKey(draft.scope,draft.month),check.expenseDraftStorageKey('other',draft.month));
   assert.ok(html.includes("navigator.mediaDevices.getUserMedia"));
-  assert.ok(html.includes('sessionStorage.setItem(expenseDraftStorageKey'));
+  assert.ok(html.includes('writeStoredExpenseDraft(key,draft,localStorage,sessionStorage)'));
   assert.ok(html.includes("await purchasePhotoOperation(session.scope,item.ref,'put',blob)"));
   assert.ok(html.includes('id:editId||session.newId'));
   assert.ok(html.includes('clearExpenseDraft(session);closePurchaseCamera()'));
   assert.ok(html.includes('showBudgetWorkspace();restoreExpenseDraft();'));
+}
+
+// Draft survives loss of sessionStorage and does not cross workspace boundaries.
+{
+  const helper=vm.runInNewContext(between('    function expenseDraftStorageKey(', '    function readExpenseDraft(')+'\n({expenseDraftStorageKey,loadStoredExpenseDraft,writeStoredExpenseDraft,removeStoredExpenseDraft})',{validPurchasePhotoRef:v=>typeof v==='string'&&/^[a-f0-9]{48}$/.test(v)?v:''});
+  const storage=()=>{const data=new Map();return {getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};};
+  const disk=storage(),oldTab=storage(),newTab=storage(),scope='private:owner:budget',month='2026-12',currency='UAH';
+  const draft={scope,month,currency,billId:'',newId:'bill_123_abcd',fields:{expenseTitleInput:'Чек',expenseAmountInput:'120'},items:[{ref:'a'.repeat(48),isNew:true}]};
+  const key=helper.expenseDraftStorageKey(scope,month);
+  assert.equal(helper.writeStoredExpenseDraft(key,draft,disk,oldTab),true);
+  assert.equal(helper.loadStoredExpenseDraft(key,scope,month,currency,disk,newTab).fields.expenseTitleInput,'Чек');
+  assert.equal(helper.loadStoredExpenseDraft(key,scope,month,currency,disk,newTab).items[0].ref,'a'.repeat(48));
+  assert.equal(helper.loadStoredExpenseDraft(key,'different',month,currency,disk,newTab),null);
+  helper.removeStoredExpenseDraft(key,'bill_other',disk,newTab);
+  assert.ok(disk.getItem(key));
+  helper.removeStoredExpenseDraft(key,draft.newId,disk,newTab);
+  assert.equal(helper.loadStoredExpenseDraft(key,scope,month,currency,disk,newTab),null);
+  oldTab.setItem(key,JSON.stringify(draft));
+  assert.equal(helper.loadStoredExpenseDraft(key,scope,month,currency,disk,oldTab).newId,draft.newId);
+  assert.equal(helper.writeStoredExpenseDraft(key,draft,{setItem:()=>{throw Error('quota');}},oldTab),false);
+  assert.ok(oldTab.getItem(key));
+  assert.ok(!html.includes('openNativePurchaseCamera'));
+  assert.ok(!html.includes('id="expensePhotoCameraInput"'));
+  assert.ok(html.includes('id="keepExpenseDraftBtn"'));
 }
