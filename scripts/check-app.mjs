@@ -532,3 +532,16 @@ assert.ok(html.includes('data-landing="true"'));
   assert.ok(!html.includes('tesseract.min.js'));
   assert.ok(html.includes("await purchasePhotoOperation(session.scope,session.ref,'put',session.blob)"));
 }
+
+// The floating add-expense button fades only near the end of scrollable pages.
+const fabOpacity=vm.runInNewContext(between('    function expenseFabOpacity(', '    let expenseFabFrame=')+'\nexpenseFabOpacity');
+assert.equal(fabOpacity(0,1800,800),1);
+assert.equal(fabOpacity(600,1800,800),1);
+assert.equal(fabOpacity(940,1800,800),.61);
+assert.equal(fabOpacity(1000,1800,800),.22);
+assert.equal(fabOpacity(1005,1800,800),.22);
+assert.equal(fabOpacity(0,800,800),1);
+assert.equal(fabOpacity(20,820,800),1);
+assert.ok(html.includes('body[data-landing="false"][data-fab-tab="true"] > main'));
+assert.ok(html.includes('padding-bottom: 80px'));
+assert.ok(html.includes("window.addEventListener('scroll',queueExpenseFabUpdate,{passive:true})"));

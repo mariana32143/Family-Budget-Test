@@ -172,6 +172,20 @@
     .fab-pos {
       bottom: calc(86px + var(--safe-bottom));
     }
+    /* Keep the last expense entirely above the floating action button. */
+    @media (max-width: 700px), (pointer: coarse) {
+      body[data-landing="false"][data-fab-tab="true"] > main {
+        padding-bottom: 80px;
+      }
+      #fabAddExpense {
+        opacity: var(--fab-opacity,1);
+        transition: opacity .22s ease, background-color .2s ease, transform .2s ease;
+      }
+      #fabAddExpense:focus-visible,#fabAddExpense:active {opacity:1}
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #fabAddExpense {transition:none}
+    }
 
     .sheet-backdrop {
       position: fixed;
@@ -316,7 +330,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <p id="welcomeStatus" class="feature-hint" role="status" aria-live="polite"></p>
       <p class="feature-hint">Можно начать без аккаунта. Локальные данные остаются в этом браузере.</p>
       <button id="welcomeShareBtn" type="button" class="feature-button">Поделиться приложением</button>
-      <p class="feature-hint">Версия 1.0.7</p>
+      <p class="feature-hint">Версия 1.0.8</p>
     </div>
   </section>
   <!-- Контейнер всплывающих уведомлений -->
@@ -820,7 +834,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.7.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.8.</p></div>
       <section class="feature-card">
         <h2 class="feature-title">Поделиться приложением</h2>
         <p class="feature-hint">Общая ссылка открывает приветственный экран, не содержит приглашения, ключа комнаты или финансовых данных.</p>
@@ -1388,7 +1402,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v36';
+    const CACHE_VERSION = 'budget-preview-pwa-v37';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -2061,9 +2075,41 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       el.classList.remove('open');
     }
 
+    function expenseFabOpacity(scrollTop,scrollHeight,viewportHeight){
+      const maxScroll=Math.max(0,scrollHeight-viewportHeight);
+      if(maxScroll<32||scrollTop<=0)return 1;
+      const remaining=Math.max(0,maxScroll-scrollTop);
+      const fade=Math.min(1,scrollTop/48)*Math.max(0,1-remaining/120);
+      return Math.round((1-.78*fade)*100)/100;
+    }
+    let expenseFabFrame=0;
+    function updateExpenseFab(){
+      expenseFabFrame=0;
+      const mobile=window.matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+      const el=document.getElementById('fabAddExpense');
+      if(!mobile||document.body.dataset.landing!=='false'||!['overview','bills'].includes(activeTab)){
+        el.style.removeProperty('--fab-opacity');return;
+      }
+      const root=document.scrollingElement||document.documentElement;
+      el.style.setProperty('--fab-opacity',String(expenseFabOpacity(root.scrollTop,root.scrollHeight,root.clientHeight)));
+    }
+    function queueExpenseFabUpdate(){
+      if(!expenseFabFrame)expenseFabFrame=requestAnimationFrame(updateExpenseFab);
+    }
+    function bindExpenseFabScroll(){
+      window.addEventListener('scroll',queueExpenseFabUpdate,{passive:true});
+      window.addEventListener('resize',queueExpenseFabUpdate,{passive:true});
+      if(window.visualViewport)window.visualViewport.addEventListener('resize',queueExpenseFabUpdate,{passive:true});
+      if(typeof ResizeObserver==='function'){
+        const observer=new ResizeObserver(queueExpenseFabUpdate);
+        observer.observe(document.querySelector('main'));
+      }
+      queueExpenseFabUpdate();
+    }
     function switchTab(tabName) {
       try {
         activeTab = tabName;
+        document.body.dataset.fabTab=String(['overview','bills'].includes(tabName));
         haptic(10);
 
         document.getElementById('tab-overview').classList.toggle('hidden', tabName !== 'overview');
@@ -2094,6 +2140,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         });
 
         window.scrollTo({ top: 0, behavior: 'auto' });
+        queueExpenseFabUpdate();
       } catch (err) {
         console.error('Ошибка переключения вкладки:', err);
       }
@@ -2452,6 +2499,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       renderSavingsGoals();
       renderHistory();
       renderCloudUi();
+      queueExpenseFabUpdate();
     }
 
 
@@ -3866,6 +3914,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     }
     function showBudgetWorkspace(){
       document.body.dataset.landing='false';
+      queueExpenseFabUpdate();
       if(window.location.hash==='#welcome'){
         const url=new URL(window.location.href);url.hash='';window.history.replaceState({},'',url.toString());
       }
@@ -3991,6 +4040,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       showToast(convert?'Все суммы пересчитаны в '+session.next:'Валюта изменена без пересчёта: '+session.next,'success');
     }
     function bindEvents() {
+      bindExpenseFabScroll();
       bindGoogleAccount();
       bindWelcomePage();
       document.getElementById('joinBudgetLinkBtn').addEventListener('click',()=>{
