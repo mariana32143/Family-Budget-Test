@@ -338,7 +338,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <p id="welcomeStatus" class="feature-hint" role="status" aria-live="polite"></p>
       <p class="feature-hint">Можно начать без аккаунта. Локальные данные остаются в этом браузере.</p>
       <button id="welcomeShareBtn" type="button" class="feature-button">Поделиться приложением</button>
-      <p class="feature-hint">Версия 1.0.9</p>
+      <p class="feature-hint">Версия 1.1.0</p>
     </div>
   </section>
   <!-- Контейнер всплывающих уведомлений -->
@@ -843,7 +843,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.9.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.1.0.</p></div>
       <section class="feature-card">
         <h2 class="feature-title">Поделиться приложением</h2>
         <p class="feature-hint">Общая ссылка открывает приветственный экран, не содержит приглашения, ключа комнаты или финансовых данных.</p>
@@ -1020,6 +1020,9 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
             ☁️ Подключить автосинхронизацию
           </button>
           <p id="cloudConnectionDetail" class="cloud-feedback" role="status" aria-live="polite" hidden></p>
+          <p id="cloudPhotoStatus" class="feature-hint" role="status" aria-live="polite">Фото синхронизируются отдельно.</p>
+          <button type="button" id="syncPurchasePhotosBtn" class="feature-button w-full">☁ Проверить и сохранить фото в облаке</button>
+          <p class="feature-hint">Если фото удалено из расхода, облачный файл пока не удаляется автоматически. Для общего бюджета доступ определяется секретной ссылкой комнаты.</p>
         </div>
       </div>
 
@@ -1221,7 +1224,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         </div>
         <section class="feature-row">
           <strong>📎 Фото покупки / чека</strong>
-          <p class="feature-hint">Необязательно. Фото хранится на этом устройстве, не отправляется в облако и не входит в JSON-копию бюджета.</p>
+          <p class="feature-hint">Необязательно. Для подключённого бюджета фото сохраняется в облаке после синхронизации, а локальная копия остаётся на устройстве. В JSON-копию сами изображения не входят.</p>
           <div class="feature-grid">
             <button type="button" id="expensePhotoCameraBtn" class="feature-button">📷 Сфотографировать</button>
             <button type="button" id="expensePhotoGalleryBtn" class="feature-button">🖼 Из галереи</button>
@@ -1411,7 +1414,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v38';
+    const CACHE_VERSION = 'budget-preview-pwa-v39';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1938,6 +1941,9 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 
     function validPurchasePhotoRef(value){return typeof value==='string'&&/^[a-f0-9]{48}$/.test(value)?value:'';}
     function purchasePhotoFields(bill){const photoRef=validPurchasePhotoRef(bill?.photoRef);return photoRef?{photoRef}:{};}
+    function purchasePhotoRefs(budget){
+      return [...new Set([...(budget?.bills||[]),...(budget?.history||[]).flatMap(e=>e.bills||[])].map(b=>validPurchasePhotoRef(b.photoRef)).filter(Boolean))];
+    }
     function isGoalCategory(value) { return typeof value==='string' && /^saving:[A-Za-z0-9_-]{1,80}$/.test(value); }
     function goalCategory(id) { return 'saving:'+id; }
     function normalizeExpenseCategory(value) {
@@ -2803,6 +2809,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 
     function renderCloudUi() {
       renderManualSaveButton();
+      renderCloudPhotoStatus();
       const dot = document.getElementById('cloudStatusDot');
       const textEl = document.getElementById('cloudStatusText');
       const meta = document.getElementById('cloudSyncMeta');
@@ -2998,7 +3005,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       session.ready = true;
       session.lastServerAt=Date.now();
       const localPayload = JSON.stringify(state);
-      if(!syncConflictInfo&&!pendingLocalSync&&cloudConnectionState==='connected'&&remote&&session.baseline&&remote.revision===session.baseline.revision&&remote.payload===session.baseline.remotePayload&&localPayload===session.baseline.localPayload)return;
+      if(!syncConflictInfo&&!pendingLocalSync&&cloudConnectionState==='connected'&&remote&&session.baseline&&remote.revision===session.baseline.revision&&remote.payload===session.baseline.remotePayload&&localPayload===session.baseline.localPayload){queueCloudPhotoSync(session);return;}
       const remoteState = remote ? cloudPayloadState(remote.payload) : null;
       const equal = remoteState && JSON.stringify(remoteState) === localPayload;
       const financiallyEqual = remoteState && sameFinancialState(state, remoteState);
@@ -3045,6 +3052,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         scheduleCloudPush(action === 'create' ? 'init' : 'offline-changes');
       }
       renderCloudUi();
+      queueCloudPhotoSync(session);
     }
     function scheduleCloudPush(reason = 'update') {
       const session = syncSession;
@@ -3111,6 +3119,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
             }
             renderCloudUi();
             if (pendingLocalSync && cloudConnectionState === 'connected') scheduleCloudPush('pending');
+            else queueCloudPhotoSync(session);
           }
         }
         return Boolean(written&&activeCloudSession(session)&&!pendingLocalSync&&!syncConflictInfo&&cloudConnectionState==='connected');
@@ -3420,10 +3429,114 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         canvas.width=dim.width;canvas.height=dim.height;
         const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('CANVAS_UNAVAILABLE');
         ctx.fillStyle='#fff';ctx.fillRect(0,0,dim.width,dim.height);ctx.drawImage(img,0,0,dim.width,dim.height);
-        const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('ENCODE_FAILED')),'image/jpeg',.9));
-        if(blob.size>8*1024*1024)throw Error('PHOTO_TOO_LARGE');
-        return blob;
+        let quality=.9;
+        for(let attempt=0;attempt<12;attempt++){
+          const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('ENCODE_FAILED')),'image/jpeg',quality));
+          if(blob.type==='image/jpeg'&&blob.size>0&&blob.size<=300000)return blob;
+          if(quality>.65){quality-=.1;continue;}
+          const width=Math.max(1,Math.floor(canvas.width*.8)),height=Math.max(1,Math.floor(canvas.height*.8));
+          canvas.width=width;canvas.height=height;
+          ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.drawImage(img,0,0,width,height);quality=.85;
+        }
+        throw Error('PHOTO_TOO_LARGE');
       }finally{img.src='';URL.revokeObjectURL(url);canvas.width=canvas.height=1;}
+    }
+    function photoCloudReady(session){
+      return Boolean(session&&activeCloudSession(session)&&navigator.onLine&&session.ready&&session.baseline&&!syncConflictInfo&&cloudConnectionState==='connected');
+    }
+    function cloudPhotoDoc(session,ref){
+      if(!validPurchasePhotoRef(ref))throw Error('INVALID_PHOTO_REF');
+      return session.api.doc(session.ref,'purchasePhotos',ref);
+    }
+    function cloudPhotoMarkerScope(session,scope){return JSON.stringify(['cloud-photo-confirmed',scope,cloudSettings?.config?.projectId,session.ref.path]);}
+    function validCloudPhotoBytes(bytes){
+      return bytes instanceof Uint8Array&&bytes.length>=4&&bytes.length<=300000&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255&&bytes[bytes.length-2]===255&&bytes[bytes.length-1]===217;
+    }
+    function cloudPhotoBlob(data){
+      if(data?.contentType!=='image/jpeg'||typeof data.image?.toUint8Array!=='function')throw Error('INVALID_CLOUD_PHOTO');
+      const bytes=data.image.toUint8Array();
+      if(!validCloudPhotoBytes(bytes))throw Error('INVALID_CLOUD_PHOTO');
+      return new Blob([bytes],{type:'image/jpeg'});
+    }
+    async function readPurchasePhoto(scope,ref){
+      let local;
+      try{local=await purchasePhotoOperation(scope,ref,'get');}catch(_){}
+      if(local instanceof Blob)return local;
+      const session=syncSession;
+      if(scope!==purchasePhotoScope()||!photoCloudReady(session)||!purchasePhotoRefs(state).includes(ref))return null;
+      const snap=await session.api.getDocFromServer(cloudPhotoDoc(session,ref));
+      if(!activeCloudSession(session)||scope!==purchasePhotoScope()||!purchasePhotoRefs(state).includes(ref))return null;
+      if(!snap.exists())return null;
+      const blob=cloudPhotoBlob(snap.data());
+      try{
+        await purchasePhotoOperation(scope,ref,'put',blob);
+        if(activeCloudSession(session))await purchasePhotoOperation(cloudPhotoMarkerScope(session,scope),ref,'put',true);
+      }catch(_){}
+      return blob;
+    }
+    function renderCloudPhotoStatus(){
+      const label=document.getElementById('cloudPhotoStatus'),btn=document.getElementById('syncPurchasePhotosBtn'),session=syncSession;
+      btn.disabled=Boolean(manualSaveBusy||session?.photoPromise);
+      if(!cloudSettings?.config){label.textContent='Фото только на устройстве: бюджет не подключён к облаку.';return;}
+      label.textContent=session?.photoStatus||'Фото синхронизируются отдельно после подтверждения бюджета.';
+    }
+    async function uploadBudgetPhoto(session,scope,ref,blob){
+      const compressed=blob.size>300000?await preparePurchasePhoto(blob):blob;
+      const bytes=new Uint8Array(await compressed.arrayBuffer());
+      if(!validCloudPhotoBytes(bytes))throw Error('INVALID_LOCAL_PHOTO');
+      if(!photoCloudReady(session)||scope!==purchasePhotoScope()||!purchasePhotoRefs(state).includes(ref))throw Error('PHOTO_SESSION_CHANGED');
+      const doc=cloudPhotoDoc(session,ref),api=session.api;
+      await api.runTransaction(session.db,async tx=>{
+        const snap=await tx.get(doc);
+        if(!photoCloudReady(session)||scope!==purchasePhotoScope()||!purchasePhotoRefs(state).includes(ref))throw Error('PHOTO_SESSION_CHANGED');
+        if(snap.exists()){cloudPhotoBlob(snap.data());return;}
+        tx.set(doc,{image:api.Bytes.fromUint8Array(bytes),contentType:'image/jpeg',createdAt:api.serverTimestamp()});
+      });
+      if(!activeCloudSession(session)||scope!==purchasePhotoScope())return false;
+      try{await purchasePhotoOperation(cloudPhotoMarkerScope(session,scope),ref,'put',true);}catch(_){}
+      return true;
+    }
+    async function performPhotoSync(session,verifyRemote){
+      const scope=purchasePhotoScope(),refs=purchasePhotoRefs(JSON.parse(session.baseline.remotePayload)).filter(ref=>purchasePhotoRefs(state).includes(ref));
+      const marker=cloudPhotoMarkerScope(session,scope);
+      let confirmed=0,unverified=0,failed=0,missing=0,permissionDenied=false;
+      for(const ref of refs){
+        if(!photoCloudReady(session)||scope!==purchasePhotoScope())return {failed:1,missing:0,interrupted:true};
+        try{
+          const local=await purchasePhotoOperation(scope,ref,'get').catch(()=>null);
+          if(!photoCloudReady(session)||scope!==purchasePhotoScope())return {failed:1,missing:0,interrupted:true};
+          if(local instanceof Blob){
+            const known=await purchasePhotoOperation(marker,ref,'get').catch(()=>false);
+            if(known&&!verifyRemote){confirmed++;continue;}
+            if(await uploadBudgetPhoto(session,scope,ref,local))confirmed++;else failed++;
+          }else if(verifyRemote){
+            const snap=await session.api.getDocFromServer(cloudPhotoDoc(session,ref));
+            if(!photoCloudReady(session)||scope!==purchasePhotoScope())return {failed:1,missing:0,interrupted:true};
+            if(snap.exists()){cloudPhotoBlob(snap.data());confirmed++;}else missing++;
+          }else unverified++;
+        }catch(error){failed++;if(error?.code==='permission-denied'){permissionDenied=true;break;}}
+      }
+      if(activeCloudSession(session)){
+        session.photoRetry=failed>0;
+        session.photoStatus=permissionDenied?'Фото: доступ запрещён. Опубликуйте актуальные Firestore Rules.':failed?'Фото: не все загрузки подтверждены. Повторите сохранение.':missing?'Фото не найдены в облаке: '+missing+'. Откройте бюджет на устройстве с исходными фото и сохраните.':refs.length?'Фото подтверждены: '+confirmed+(unverified?'; без проверки: '+unverified:'')+'.':'Нет прикреплённых фото.';
+      }
+      return {confirmed,unverified,failed,missing};
+    }
+    function syncBudgetPhotos(verifyRemote=false){
+      const session=syncSession;
+      if(!photoCloudReady(session))return Promise.resolve({failed:1,missing:0});
+      if(session.photoPromise)return verifyRemote?session.photoPromise.then(()=>activeCloudSession(session)?syncBudgetPhotos(true):({failed:1,missing:0})):session.photoPromise;
+      session.photoScanAt=Date.now();session.photoRevision=session.baseline.revision;
+      session.photoStatus='Проверяем и сохраняем фото…';
+      session.photoPromise=performPhotoSync(session,verifyRemote).catch(()=>{session.photoRetry=true;session.photoStatus='Фото не подтверждены. Повторите сохранение.';return {failed:1,missing:0};}).finally(()=>{session.photoPromise=null;if(activeCloudSession(session))renderCloudPhotoStatus();});
+      renderCloudPhotoStatus();
+      return session.photoPromise;
+    }
+    function queueCloudPhotoSync(session){
+      if(!photoCloudReady(session)||pendingLocalSync||session.photoPromise||session.photoScheduled)return;
+      if(session.photoRevision===session.baseline.revision&&(!session.photoRetry||Date.now()-(session.photoScanAt||0)<60000))return;
+      session.photoScheduled=true;
+      queueMicrotask(()=>{session.photoScheduled=false;if(activeCloudSession(session)&&!pendingLocalSync)syncBudgetPhotos();});
     }
     function clearExpensePreview(){
       if(expensePreviewUrl)URL.revokeObjectURL(expensePreviewUrl);
@@ -3453,11 +3566,11 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(!session.ref)return;
       document.getElementById('expensePhotoRemoveBtn').hidden=false;
       try{
-        const blob=await purchasePhotoOperation(session.scope,session.ref,'get');
+        const blob=await readPurchasePhoto(session.scope,session.ref);
         if(!expensePhotoCurrent(session)||session.changed||session.loading)return;
         session.blob=blob||null;setExpensePhotoPreview(blob);
-        document.getElementById('expensePhotoStatus').textContent=blob?'Фото сохранено на этом устройстве.':'Фото было прикреплено на другом устройстве или недоступно в этом браузере.';
-      }catch(_){if(expensePhotoCurrent(session)&&!session.changed)document.getElementById('expensePhotoStatus').textContent='Не удалось открыть фото на этом устройстве.';}
+        document.getElementById('expensePhotoStatus').textContent=blob?'Фото доступно.':'Фото пока недоступно. Проверьте интернет или сохраните его с исходного устройства.';
+      }catch(_){if(expensePhotoCurrent(session)&&!session.changed)document.getElementById('expensePhotoStatus').textContent='Не удалось открыть фото. Проверьте облачное подключение и правила Firestore.';}
     }
     async function attachExpensePhoto(file){
       const session=expensePhotoSession;if(!file||!expensePhotoCurrent(session)||session.saving)return;
@@ -3470,7 +3583,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         if(!expensePhotoCurrent(session)||generation!==session.generation)return;
         session.blob=blob;session.ref=createSecureRoomCode().slice(0,48);session.changed=true;
         setExpensePhotoPreview(blob);document.getElementById('expensePhotoRemoveBtn').hidden=false;
-        status.textContent='Фото будет сохранено вместе с расходом.';
+        status.textContent='Фото будет сохранено на устройстве и отправлено в облако после синхронизации подключённого бюджета.';
       }catch(_){if(expensePhotoCurrent(session)&&generation===session.generation)status.textContent='Не удалось открыть фото. Попробуйте JPG, PNG или снимок до 25 МБ.';}
       finally{if(expensePhotoCurrent(session)&&generation===session.generation){session.loading=false;save.disabled=false;}}
     }
@@ -3498,9 +3611,9 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(!validPurchasePhotoRef(ref))return;
       const scope=purchasePhotoScope(),generation=++purchaseViewerGeneration;
       try{
-        const blob=await purchasePhotoOperation(scope,ref,'get');
+        const blob=await readPurchasePhoto(scope,ref);
         if(scope!==purchasePhotoScope()||generation!==purchaseViewerGeneration)return;
-        if(!blob){showToast('Фото недоступно на этом устройстве.','info');return;}
+        if(!blob){showToast('Фото пока недоступно. Проверьте интернет или сохраните с исходного устройства.','info');return;}
         showPurchasePhotoBlob(blob);
       }catch(_){showToast('Не удалось открыть фото.','error');}
     }
@@ -3801,7 +3914,11 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         if(!sameManualSaveScope(scope)||!activeCloudSession(session))return;
         if(syncConflictInfo){showToast('Есть конфликт версий. Откройте настройки.','error');switchTab('cloud');return;}
         if(pendingLocalSync||cloudConnectionState!=='connected'||!session.baseline)throw Error('NOT_CONFIRMED');
-        showToast(localSaveFailed?'Сохранено в облаке, но локальная запись недоступна.':'Сохранено в облаке. Данные актуальны.','success');
+        const photos=await syncBudgetPhotos(true);
+        if(!sameManualSaveScope(scope)||!activeCloudSession(session))return;
+        if(pendingLocalSync||cloudConnectionState!=='connected'||syncConflictInfo){showToast('Бюджет изменился во время сохранения. Повторите проверку.','info');return;}
+        if(photos.failed||photos.missing){showToast('Финансы сохранены, но не все фото подтверждены. Проверьте раздел облака.','error');return;}
+        showToast(localSaveFailed?'Сохранено в облаке, но локальная запись недоступна.':'Сохранено в облаке. Данные и фото актуальны.','success');
       }catch(_){if(sameManualSaveScope(scope))showToast(localSaveFailed?'Не удалось подтвердить сохранение. Не закрывайте приложение, скачайте копию.':'Облако не подтвердило сохранение. Локальные данные сохранены; повторите попытку.','error');}
       finally{manualSaveBusy=false;renderCloudUi();}
     }
@@ -4138,6 +4255,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     function bindEvents() {
       bindExpenseFabScroll();
       document.getElementById('manualSaveBtn').addEventListener('click',manualSaveBudget);
+      document.getElementById('syncPurchasePhotosBtn').addEventListener('click',manualSaveBudget);
       bindGoogleAccount();
       bindWelcomePage();
       document.getElementById('joinBudgetLinkBtn').addEventListener('click',()=>{
@@ -4656,6 +4774,16 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         const rulesText = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function validPhoto(photoId) {
+      return photoId.matches('[a-f0-9]{48}')
+        && request.resource.data.keys().hasAll(['image','contentType','createdAt'])
+        && request.resource.data.keys().hasOnly(['image','contentType','createdAt'])
+        && request.resource.data.image is bytes
+        && request.resource.data.image.size() > 0
+        && request.resource.data.image.size() <= 300000
+        && request.resource.data.contentType == 'image/jpeg'
+        && request.resource.data.createdAt == request.time;
+    }
     match /couple_budgets/{roomId} {
       function validBudget() {
         return request.resource.data.keys().hasAll(['payload', 'updatedBy', 'clientId', 'reason', 'updatedAtMs', 'revision', 'serverTime'])
@@ -4681,6 +4809,28 @@ service cloud.firestore {
         && resource.data.revision is int
         && request.resource.data.revision == resource.data.revision + 1;
       allow delete: if false;
+    }
+    // Shared photos use the existing unguessable room ID (bearer access).
+    match /couple_budgets/{roomId}/purchasePhotos/{photoId} {
+      function canAccess() {
+        return request.auth != null && roomId.matches('room_[a-f0-9]{64}')
+          && photoId.matches('[a-f0-9]{48}')
+          && exists(/databases/$(database)/documents/couple_budgets/$(roomId));
+      }
+      allow get: if canAccess();
+      allow create: if canAccess() && validPhoto(photoId);
+      allow list, update, delete: if false;
+    }
+    match /users/{uid}/personalBudgets/{budgetId}/purchasePhotos/{photoId} {
+      function canAccess() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'google.com'
+          && budgetId.matches('[a-f0-9]{64}') && photoId.matches('[a-f0-9]{48}')
+          && exists(/databases/$(database)/documents/users/$(uid)/personalBudgets/$(budgetId));
+      }
+      allow get: if canAccess();
+      allow create: if canAccess() && validPhoto(photoId);
+      allow list, update, delete: if false;
     }
     match /users/{uid}/personalBudgets/{budgetId} {
       function isOwner() {

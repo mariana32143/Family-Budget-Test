@@ -560,3 +560,21 @@ assert.equal(restoreMode('device',false,true),false);
 assert.equal(restoreMode('',true,true),false);
 assert.equal(restoreMode('',false,true),true);
 assert.equal(restoreMode('account',false,false),false);
+
+// Cloud photo references and binary bounds.
+{
+  const refs=vm.runInNewContext(financialFunctions+'\npurchasePhotoRefs');
+  const a='a'.repeat(48),b='b'.repeat(48);
+  assert.deepEqual(Array.from(refs({bills:[{photoRef:a},{photoRef:'bad'}],history:[{bills:[{photoRef:b},{photoRef:a}]}]})),[a,b]);
+  const valid=vm.runInNewContext(between('    function validCloudPhotoBytes(', '    function cloudPhotoBlob(')+'\nvalidCloudPhotoBytes',{Uint8Array});
+  assert.equal(valid(new Uint8Array([255,216,255,0,255,217])),true);
+  assert.equal(valid(new Uint8Array([0,0,0,255,217])),false);
+  assert.equal(valid(new Uint8Array(300001)),false);
+  assert.ok(rules.includes('match /couple_budgets/{roomId}/purchasePhotos/{photoId}'));
+  assert.ok(rules.includes('match /users/{uid}/personalBudgets/{budgetId}/purchasePhotos/{photoId}'));
+  assert.ok(rules.includes('request.resource.data.image.size() <= 300000'));
+  assert.ok(rules.includes('allow list, update, delete: if false;'));
+  assert.ok(html.includes("session.api.doc(session.ref,'purchasePhotos',ref)"));
+  assert.ok(html.includes("await syncBudgetPhotos(true)"));
+  assert.ok(html.includes("api.Bytes.fromUint8Array(bytes)"));
+}

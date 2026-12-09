@@ -1,6 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function validPhoto(photoId) {
+      return photoId.matches('[a-f0-9]{48}')
+        && request.resource.data.keys().hasAll(['image','contentType','createdAt'])
+        && request.resource.data.keys().hasOnly(['image','contentType','createdAt'])
+        && request.resource.data.image is bytes
+        && request.resource.data.image.size() > 0
+        && request.resource.data.image.size() <= 300000
+        && request.resource.data.contentType == 'image/jpeg'
+        && request.resource.data.createdAt == request.time;
+    }
     match /couple_budgets/{roomId} {
       function validBudget() {
         return request.resource.data.keys().hasAll(['payload', 'updatedBy', 'clientId', 'reason', 'updatedAtMs', 'revision', 'serverTime'])
@@ -26,6 +36,28 @@ service cloud.firestore {
         && resource.data.revision is int
         && request.resource.data.revision == resource.data.revision + 1;
       allow delete: if false;
+    }
+    // Shared photos use the existing unguessable room ID (bearer access).
+    match /couple_budgets/{roomId}/purchasePhotos/{photoId} {
+      function canAccess() {
+        return request.auth != null && roomId.matches('room_[a-f0-9]{64}')
+          && photoId.matches('[a-f0-9]{48}')
+          && exists(/databases/$(database)/documents/couple_budgets/$(roomId));
+      }
+      allow get: if canAccess();
+      allow create: if canAccess() && validPhoto(photoId);
+      allow list, update, delete: if false;
+    }
+    match /users/{uid}/personalBudgets/{budgetId}/purchasePhotos/{photoId} {
+      function canAccess() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'google.com'
+          && budgetId.matches('[a-f0-9]{64}') && photoId.matches('[a-f0-9]{48}')
+          && exists(/databases/$(database)/documents/users/$(uid)/personalBudgets/$(budgetId));
+      }
+      allow get: if canAccess();
+      allow create: if canAccess() && validPhoto(photoId);
+      allow list, update, delete: if false;
     }
     match /users/{uid}/personalBudgets/{budgetId} {
       function isOwner() {
