@@ -802,7 +802,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.4.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.5.</p></div>
       <section class="feature-card space-y-3" id="googleAccountCard">
         <div class="flex items-center gap-3">
           <div class="w-14 h-14 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center text-2xl font-bold shrink-0" id="googleAccountAvatar">👤</div>
@@ -1180,6 +1180,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           <label class="feature-hint" for="receiptOriginalCurrency">Валюта чека — проверьте распознавание</label>
           <select id="receiptOriginalCurrency" class="feature-control"><option value="">Выберите валюту чека</option></select>
           <p id="receiptFxStatus" class="feature-hint" role="status" aria-live="polite"></p>
+          <div id="receiptAmountCandidates" class="feature-grid"></div>
+          <details><summary class="feature-hint">Распознанный текст чека</summary><pre id="receiptRecognizedText" class="feature-hint" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto"></pre></details>
           <button type="button" id="receiptFxRetry" class="feature-button">Пересчитать / повторить</button>
           <button type="button" id="receiptFxManual" class="feature-button">Ввести сумму в валюте бюджета вручную</button>
         </section>
@@ -1356,7 +1358,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v33';
+    const CACHE_VERSION = 'budget-preview-pwa-v34';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -3284,41 +3286,101 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(/(?:до\s+сплати|до\s+оплати|усього|всього|пдв|фіскальний\s+чек|сільпо|готівка|безготівк)/iu.test(raw))return {currency:'UAH',currencyEvidence:'inferred'};
       return {currency:null,currencyEvidence:'unknown'};
     }
-    function parseReceiptText(raw) {
-      const lines = String(raw || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-      const label = /^(?:до\s+сплати|до\s+оплати|усього|всього|разом|сума(?:\s+до\s+сплати)?|итого|всего|к\s+оплате|grand\s+total|total(?:\s+à\s+payer)?|summe|gesamt(?:betrag)?|zu\s+zahlen|razem|do\s+zapłaty|suma|celkem|de\s+plată|totale|toplam|összesen|att\s+betala|totalt)(?=\s|[:=.\d€₴$£]|$)/iu;
-      const ignore = /(?:пдв|акциз|знижк|скидк|решта|сдача|готівк|наличн|безготівк|tax|discount|change|subtotal|без\s+пдв|без\s+ндс)/i;
-      const money = /(?:^|[^\d.,])(\d{1,3}(?:[ \u00a0\u202f.,]\d{3})+|\d+)[.,](\d{2})(?![\d.,])/g;
-      const candidates = [], totalLines=[];
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        const matched = line.match(label);
-        if (!matched || ignore.test(line)) continue;
-        const tail = line.slice(matched[0].length).trim();
-        const source = tail.replace(/[:=]/g, '').trim() ? tail : (lines[i + 1] || '');
-        if (ignore.test(source)) continue;
-        const amounts = [...source.matchAll(money)].map(m => Number(m[1].replace(/[\s.,]/g, '') + '.' + m[2])).filter(n => Number.isFinite(n) && n > 0);
-        if (amounts.length !== 1) continue;
-        candidates.push(amounts[0]);totalLines.push(line+' '+source);
+    function receiptAmounts(text,allowInteger=false){
+      const cleaned=String(text||'').replace(/(?<=\d)[OoОо](?=[\d.,])/gu,'0').replace(/(?<=[.,])[OoОо](?=\d|[OoОо])/gu,'0').replace(/(?<=\d)[OoОо](?![\p{L}\d])/gu,'0');
+      const money=/(?:^|[^\d.,])(\d{1,3}(?:[ \u00a0\u202f.,]\d{3})+|\d+)\s*[.,]\s*(\d{1,2})(?![\d.,])/g;
+      const hits=[...cleaned.matchAll(money)].map(m=>Number(m[1].replace(/[\s.,]/g,'')+'.'+m[2].padEnd(2,'0'))).filter(n=>n>0&&n<=1e9);
+      if(hits.length)return hits;
+      const whole=cleaned.replace(/\b(?:UAH|EUR|USD|PLN|GBP|CZK|CHF|CAD|AUD|RON|MDL|SEK|NOK|DKK|TRY|HUF)\b/gi,'').replace(/(?:грн\.?|[₴€$£₺]|zł|Kč)/giu,'').replace(/^[\s:;=–—-]+|[\s:;=–—-]+$/g,'');
+      if(allowInteger&&/^(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)$/.test(whole)){
+        const n=Number(whole.replace(/\s/g,''));if(n>0&&n<=1e9)return [n];
       }
-      const unique = [...new Set(candidates)];
-      const amount = unique.length === 1 ? unique[0] : null;
-      const shops = [
-        [/атб|atb/i, 'АТБ', 'food'], [/сільпо|сильпо|silpo/i, 'Сільпо', 'food'],
-        [/фора|fora/i, 'Фора', 'food'], [/varus|варус/i, 'VARUS', 'food'],
-        [/novus|новус/i, 'NOVUS', 'food'], [/auchan|ашан/i, 'Ашан', 'food'],
-        [/аптека|аптек[аи]|anc|анц/i, 'Аптека', 'health'],
-        [/wog|okko|окко|азс/i, 'АЗС', 'transport'],
-        [/rozetka|розетка/i, 'ROZETKA', 'other']
-      ];
-      const header = lines.slice(0, 10).join('\n');
-      const shop = shops.find(([pattern]) => pattern.test(header));
-      const merchant = lines.slice(0, 8).find(line => /^(?:ТОВ|ФОП|ПП|ООО|ИП)\s+\S/i.test(line));
-      const dateMatch = String(raw).match(/(?:^|\D)(\d{2})[./-](\d{2})[./-](20\d{2})(?!\d)/);
-      const purchaseDate = dateMatch ? validPurchaseDate(dateMatch[3] + '-' + dateMatch[2] + '-' + dateMatch[1]) : '';
-      return { title: shop ? shop[1] : (merchant ? merchant.slice(0, 100) : 'Покупка по чеку'), category: shop ? shop[2] : 'other', amount, purchaseDate, ...inferReceiptCurrency(String(raw||''),totalLines) };
+      return [];
     }
-
+    function receiptLineType(line){
+      const text=String(line||'').normalize('NFKC').replace(/^[\s*#|:;._=-]+/,'').replace(/СУММА/giu,'СУМА').replace(/CУMA|CУМА|СYМА|CYMA|СУMА/giu,'СУМА').replace(/BCЬОГО|BСЬОГО|ВСЬ0ГО/giu,'ВСЬОГО').replace(/PAЗOM|РАЗOМ/giu,'РАЗОМ');
+      const excluded=/(?:пдв|акциз|знижк|скидк|решта|сдача|здача|округлен|tax|discount|change|subtotal|sub[\s-]*total|vat|mwst|rabat|reszta|без\s+пдв|без\s+ндс|сума\s+(?:готівки|знижки|податку)|не\s+оплачено)/iu;
+      if(excluded.test(text))return null;
+      const groups=[
+        [4, /(?:^|[\s|*])(?:до\s+(?:сплати|оплати)|к\s+оплате|grand\s+total|amount\s+due|total\s+(?:due|to\s+pay|à\s+payer|a\s+payer|ttc)|до\s+сплати\s+всього|сума\s+до\s+(?:сплати|оплати)|до\s+заплати|do\s+zapłaty|zu\s+zahlen|montant\s+à\s+payer|da\s+pagare|de\s+plată|k\s+úhradě|ödenecek\s+tutar)(?=\s|[:=.\d€₴$£]|$)/iu],
+        [3, /^(?:усього|всього|всього\s+до\s+сплати|разом|сума|итого|всего|total|summe|gesamt(?:betrag)?|razem|suma|celkem|totale|toplam|összesen|att\s+betala|totalt|importo\s+totale|підсумок|итог)(?=\s|[:=.\d€₴$£]|$)/iu],
+        [2, /^(?:сплачено|оплачено|сума\s+платежу|безготівк(?:ова|овий|ово|а)?(?:\s+оплата)?|картка|карткою|банківська\s+картка|card\s+payment|paid|payment\s+amount|kwota\s+transakcji|betrag)(?=\s|[:=.\d€₴$£]|$)/iu]
+      ];
+      for(const [rank,re] of groups){const m=text.match(re);if(m)return {rank,tail:text.slice(m.index+m[0].length).trim()};}
+      return null;
+    }
+    function classifyReceipt(lines){
+      const header=lines.slice(0,14).join('\n'),body=lines.join('\n');
+      const shops=[
+        [/атб|(?:^|\W)atb(?:\W|$)/iu,'АТБ','food'],[/сільпо|сильпо|silpo/iu,'Сільпо','food'],[/фора|fora/iu,'Фора','food'],[/varus|варус/iu,'VARUS','food'],[/novus|новус/iu,'NOVUS','food'],[/auchan|ашан/iu,'Ашан','food'],[/metro|метро\s+кеш/iu,'METRO','food'],[/lidl|ліدل|лидл/iu,'Lidl','food'],[/aldi/iu,'ALDI','food'],[/biedronka|бєдронка/iu,'Biedronka','food'],[/kaufland/iu,'Kaufland','food'],[/сімі|sim(i|23)|рукавичка|велмарт|таврія|фуршет/iu,'Супермаркет','food'],
+        [/аптек[аиі]|pharmacy|apotheke|apteka|фармац|(?:^|\W)anc(?:\W|$)|анц|подорожник|бажаємо\s+здоров/iu,'Аптека','health'],
+        [/wog|okko|окко|укрнафта|shell|orlen|азс|заправк/iu,'АЗС','transport'],
+        [/епіцентр|эпицентр|epicentr|leroy\s+merlin|obi\s/iu,'Эпицентр / строймагазин','repair'],
+        [/eva\s|(?:^|\n)eva(?:\s|$)|(?:^|\n)ева(?:\s|$)|watsons|prostor|простор|rossmann|douglas|sephora|косметик/iu,'Магазин косметики','beauty'],
+        [/аврора|avrora|pepco|jysk|ikea/iu,'Товары для дома','household'],
+        [/comfy|фокстрот|foxtrot|allo\s|(?:^|\n)алло(?:\s|$)|mediamarkt|media\s*markt/iu,'Магазин техники','appliances'],
+        [/rozetka|розетка/iu,'ROZETKA','other'],[/zara|h&m|reserved|sinsay|cropp|house\s+brand|intertop|інтертоп|deichmann/iu,'Магазин одежды','clothing'],
+        [/mcdonald|макдональд|kfc|піцерія|пиццерия|кав.ярня|кофейня|ресторан|restaurant|cafe|кафе/iu,'Кафе / ресторан','food'],
+        [/зоомагазин|masterzoo|зоотовар|petshop/iu,'Зоомагазин','pets'],[/новая\s+почта|нова\s+пошта|укрпошта|uber|bolt\s|уклон/iu,'Транспорт / доставка','transport']
+      ];
+      const shop=shops.find(([re])=>re.test(header));
+      const rules=[
+        ['food',/молок|хліб|хлеб|батон|сир\b|сир\s|сыр|йогурт|кефір|кефир|курят|куряч|ковбас|колбас|яйц|масло|круп|макарон|банан|яблук|яблок|картопл|картoф|помідор|огір|огур|помидор|сметан|борошн|мука|milk|bread|cheese|chicken|banana|yogurt/giu],
+        ['health',/таблет|капсул|парацетамол|ібупрофен|ибупрофен|лікарськ|лекарств|медикамент|бинт|шприц|вітамін|витамин|medicin/giu],
+        ['transport',/дизел|бензин|пальне|паливо|fuel|diesel|petrol|а[- ]?95|а[- ]?92|паркуван|парковк/giu],
+        ['beauty',/шампун|туш\s|помад|крем\s+для|косметик|дезодорант|парфум|духи|shampoo|makeup/giu],
+        ['household',/пральн|стиральн|порошок|серветк|салфетк|губк|пакет\s+для\s+сміття|засіб\s+для\s+миття|туалетн|detergent/giu],
+        ['clothing',/футболк|штани|брюк|джинс|кросів|кроссов|шкарпет|носки|куртк|сукня|платье|sneaker|t-shirt/giu],
+        ['appliances',/смартфон|ноутбук|телевізор|телевизор|зарядн|навушник|наушник|smartphone|laptop|ssd/giu],
+        ['repair',/цемент|шпаклів|шпаклев|фарба|краска|шуруп|дюбел|герметик|ґрунтовк/giu],
+        ['pets',/корм\s+(?:для|кот|собак)|наповнювач|наполнитель|котяч|собач|cat\s+food|dog\s+food/giu],
+        ['alcohol',/пиво|вино|віскі|виски|горілк|водк|beer|wine/giu],
+        ['tobacco',/сигарет|тютюн|табак|cigarette/giu],
+        ['children',/підгуз|подгуз|іграшк|игрушк|дитяч[аеі]\s+суміш|diaper/giu],
+        ['education',/підручник|учебник|зошит|тетрад|книжк|канцтовар/giu],
+        ['furniture',/диван|шафа|шкаф|комод|ліжко|кровать|мебл/giu]
+      ];
+      const scores=rules.map(([cat,re])=>({cat,score:(body.match(re)||[]).length})).sort((a,b)=>b.score-a.score);
+      const inferred=scores[0].score>0&&scores[0].score>scores[1].score?scores[0].cat:'other';
+      const category=shop&&shop[2]!=='other'?shop[2]:inferred;
+      const merchant=lines.slice(0,8).find(line=>/^(?:ТОВ|ФОП|ПП|ООО|ИП|SP\.?\s+Z\s+O\.?O\.?|GMBH)\s+\S/iu.test(line));
+      return {title:shop?shop[1]:merchant?merchant.slice(0,100):'Покупка по чеку',category};
+    }
+    function parseReceiptText(raw){
+      const lines=String(raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      const candidates=[];
+      for(let i=0;i<lines.length;i++){
+        const kind=receiptLineType(lines[i]);if(!kind)continue;
+        let source=kind.tail,amounts=receiptAmounts(source,true);
+        if(!amounts.length&&/^[\s:;=–—-]*$/.test(source)){
+          const next=lines[i+1]||'';
+          if(!receiptLineType(next)&&!/пдв|знижк|решта|готівк|tax|discount|change|subtotal|vat/iu.test(next)&&/^[\s:;=€₴$£₺\d.,]+(?:\s*(?:грн\.?|UAH|EUR|USD|PLN|zł|Kč))?$/iu.test(next)){
+            source=next;amounts=receiptAmounts(next,true);
+          }
+        }
+        if(amounts.length===1)candidates.push({amount:amounts[0],rank:kind.rank,line:lines[i]+' '+source});
+      }
+      const rank=Math.max(0,...candidates.map(c=>c.rank));
+      const best=candidates.filter(c=>c.rank===rank);
+      const unique=[...new Set(best.map(c=>c.amount))];
+      const amount=unique.length===1?unique[0]:null;
+      const totalLines=best.map(c=>c.line);
+      const dateMatch=String(raw).match(/(?:^|\D)(\d{2})[./-](\d{2})[./-](20\d{2})(?!\d)/);
+      const purchaseDate=dateMatch?validPurchaseDate(dateMatch[3]+'-'+dateMatch[2]+'-'+dateMatch[1]):'';
+      return {...classifyReceipt(lines),amount,purchaseDate,amountRank:rank,amountCandidates:unique.slice(0,8),...inferReceiptCurrency(String(raw||''),totalLines)};
+    }
+    function chooseReceiptPass(passes){
+      const ranked=passes.filter(p=>p.receipt.amount!==null).sort((a,b)=>b.receipt.amountRank-a.receipt.amountRank||b.confidence-a.confidence);
+      const full=passes[0].receipt;
+      const top=ranked[0];
+      const bestRank=Math.max(0,...passes.map(p=>p.receipt.amountRank));
+      const strong=passes.filter(p=>p.receipt.amountRank===bestRank);
+      const unique=[...new Set(strong.flatMap(p=>p.receipt.amountCandidates||[]))];
+      const selected=top&&top.receipt.amountRank===bestRank&&unique.length===1?top.receipt:{...full,amount:null,amountRank:bestRank,amountCandidates:unique.slice(0,8)};
+      const merchant=passes.map(p=>p.receipt).find(r=>r.title!=='Покупка по чеку')||full;
+      const category=passes.map(p=>p.receipt).find(r=>r.category!=='other')?.category||'other';
+      return {...selected,title:merchant.title,category,purchaseDate:full.purchaseDate||selected.purchaseDate,currency:selected.currency||full.currency,currencyEvidence:selected.currency?selected.currencyEvidence:full.currencyEvidence};
+    }
 
     let receiptCameraStream=null;
     let receiptCameraGeneration=0;
@@ -3355,7 +3417,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         status.textContent='Не удалось открыть камеру внутри страницы. Разрешите доступ к камере в Chrome или используйте системную камеру.';
       }
     }
-    function receiptImageDimensions(width,height,maxSide=1800,maxPixels=2000000){
+    function receiptImageDimensions(width,height,maxSide=2600,maxPixels=3500000){
       if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw Error('INVALID_IMAGE');
       const scale=Math.min(1,maxSide/Math.max(width,height),Math.sqrt(maxPixels/(width*height)));
       return {width:Math.max(1,Math.floor(width*scale)),height:Math.max(1,Math.floor(height*scale))};
@@ -3369,7 +3431,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         if(!ctx)throw Error('CANVAS_UNAVAILABLE');
         ctx.fillStyle='#fff';ctx.fillRect(0,0,dims.width,dims.height);
         ctx.drawImage(source,0,0,dims.width,dims.height);
-        return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('IMAGE_ENCODE_FAILED')),'image/jpeg',0.88));
+        return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('IMAGE_ENCODE_FAILED')),'image/jpeg',0.95));
       }finally{canvas.width=1;canvas.height=1;}
     }
     async function prepareReceiptImage(file){
@@ -3384,6 +3446,27 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
         return await receiptFrameBlob(img,img.naturalWidth,img.naturalHeight);
       }finally{img.src='';URL.revokeObjectURL(url);}
+    }
+    async function receiptEnhancedImage(blob,crop=false){
+      const url=URL.createObjectURL(blob),img=new Image(),canvas=document.createElement('canvas');
+      try{
+        await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
+        const y=crop?Math.floor(img.naturalHeight*.38):0,h=img.naturalHeight-y,w=img.naturalWidth;
+        const scale=Math.min(2,2600/Math.max(w,h),Math.sqrt(3500000/(w*h)));
+        canvas.width=Math.max(1,Math.floor(w*scale));canvas.height=Math.max(1,Math.floor(h*scale));
+        const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
+        if(!ctx)throw Error('CANVAS_UNAVAILABLE');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(img,0,y,w,h,0,0,canvas.width,canvas.height);
+        const image=ctx.getImageData(0,0,canvas.width,canvas.height),p=image.data,hist=new Uint32Array(256);
+        for(let i=0;i<p.length;i+=4){const v=Math.round(.299*p[i]+.587*p[i+1]+.114*p[i+2]);p[i]=p[i+1]=p[i+2]=v;hist[v]++;}
+        const count=p.length/4;let lo=0,hi=255,n=0;
+        for(let v=0;v<256;v++){n+=hist[v];if(n>=count*.03){lo=v;break;}}
+        n=0;for(let v=255;v>=0;v--){n+=hist[v];if(n>=count*.03){hi=v;break;}}
+        if(hi-lo>=20)for(let i=0;i<p.length;i+=4){const v=Math.max(0,Math.min(255,Math.round((p[i]-lo)*255/(hi-lo))));p[i]=p[i+1]=p[i+2]=v;}
+        ctx.putImageData(image,0,0);
+        return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('IMAGE_ENCODE_FAILED')),'image/png'));
+      }finally{img.src='';URL.revokeObjectURL(url);canvas.width=canvas.height=1;}
     }
     async function captureReceiptFrame(){
       const video=document.getElementById('receiptCameraVideo');
@@ -3453,8 +3536,23 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
             }
           }
         });
-        const result = await worker.recognize(image);
-        const receipt = parseReceiptText(result.data.text);
+        const passes=[];
+        const runPass=async(input,mode)=>{
+          await worker.setParameters({tessedit_pageseg_mode:mode,preserve_interword_spaces:'1',user_defined_dpi:'300'});
+          const result=await worker.recognize(input);
+          passes.push({receipt:parseReceiptText(result.data.text),confidence:Number(result.data.confidence)||0,text:String(result.data.text||'')});
+        };
+        await runPass(image,'6');
+        if(sameBudget()&&(passes[0].receipt.amount===null||passes[0].receipt.amountRank<4||passes[0].confidence<78||passes[0].receipt.category==='other')){
+          status.textContent='Повторное распознавание с улучшенным контрастом…';
+          try{await runPass(await receiptEnhancedImage(image),'11');}catch(error){console.warn('Receipt retry unavailable',error);}
+        }
+        if(sameBudget()&&(chooseReceiptPass(passes).amount===null||chooseReceiptPass(passes).amountRank<3)){
+          status.textContent='Ищем итоговую сумму в нижней части чека…';
+          try{await runPass(await receiptEnhancedImage(image,true),'6');}catch(error){console.warn('Receipt footer retry unavailable',error);}
+        }
+        const receipt=chooseReceiptPass(passes);
+        receipt.ocrText=passes.map((p,i)=>'Проход '+(i+1)+':\n'+p.text).join('\n\n').slice(0,18000);
         if (!sameBudget() || document.querySelector('.sheet-backdrop.open')) {
           status.textContent = 'Открыта другая форма или изменился бюджет. Повторите сканирование.';
           return;
@@ -3487,6 +3585,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     function resetReceiptFx(){
       receiptFxSession=null;receiptFxGeneration++;
       document.getElementById('receiptFxPanel').hidden=true;
+      document.getElementById('receiptRecognizedText').textContent='';document.getElementById('receiptAmountCandidates').replaceChildren();
       document.getElementById('receiptOriginalAmount').value='';
       document.getElementById('receiptOriginalCurrency').value='';
       document.getElementById('expenseAmountInput').readOnly=false;
@@ -3506,6 +3605,12 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       currency.innerHTML='<option value="">Выберите валюту чека</option>'+Array.from(document.getElementById('currentBudgetCurrency').options).map(o=>'<option value="'+escapeHtml(o.value)+'">'+escapeHtml(o.textContent)+'</option>').join('');
       currency.value=receipt.currency||'';
       document.getElementById('receiptOriginalAmount').value=receipt.amount===null?'':receipt.amount.toFixed(2);
+      document.getElementById('receiptRecognizedText').textContent=receipt.ocrText||'';
+      const candidates=document.getElementById('receiptAmountCandidates');candidates.replaceChildren();
+      if(receipt.amount===null)for(const value of receipt.amountCandidates||[]){
+        const btn=document.createElement('button');btn.type='button';btn.className='feature-button';btn.textContent='Выбрать '+value.toFixed(2);
+        btn.addEventListener('click',()=>{document.getElementById('receiptOriginalAmount').value=value.toFixed(2);refreshReceiptFx();});candidates.appendChild(btn);
+      }
       receiptFxSession={id:state.id,month:state.monthKey,to:normalizeCurrency(state.currency),workspace:budgetStorageKey(SPACES_STORE_KEY),ready:false,evidence:receipt.currencyEvidence};
       document.getElementById('receiptFxPanel').hidden=false;
       document.getElementById('expenseAmountInput').readOnly=true;

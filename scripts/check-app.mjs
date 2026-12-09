@@ -282,8 +282,8 @@ assert.ok(html.includes('html[data-theme="dark"] #splitIncomeInputs input'));
 const resizeReceipt = vm.runInNewContext(between('    function receiptImageDimensions(', '    async function receiptFrameBlob(') + '\nreceiptImageDimensions');
 for(const [width,height] of [[4000,3000],[3000,4000],[200,300],[1000,8000],[1800,1800]]) {
   const result=resizeReceipt(width,height);
-  assert.ok(result.width*result.height<=2000000);
-  assert.ok(Math.max(result.width,result.height)<=1800);
+  assert.ok(result.width*result.height<=3500000);
+  assert.ok(Math.max(result.width,result.height)<=2600);
   assert.ok(result.width<=width && result.height<=height);
 }
 assert.throws(()=>resizeReceipt(0,100));
@@ -541,3 +541,21 @@ assert.throws(()=>receiptConversion(10,0));assert.throws(()=>receiptConversion(1
 assert.ok(html.includes('id="receiptOriginalCurrency"'));assert.ok(html.includes('id="receiptLanguageSelect"'));
 assert.ok(html.includes('await loadCurrencyQuote(from,session.to)'));
 assert.ok(html.includes('receiptFxSession.ready'));
+
+assert.equal(parseReceiptText('СУМА 100,00\nДО СПЛАТИ 99,50\nГОТІВКА 100,00\nРЕШТА 0,50').amount,99.5);
+assert.equal(parseReceiptText('*** ВСЬОГО: 234, 50 грн').amount,234.5);
+assert.equal(parseReceiptText('СУМА\n450 грн').amount,450);
+assert.equal(parseReceiptText('СУМА 12,5').amount,12.5);
+assert.equal(parseReceiptText('ПДВ 20,00\nБЕЗГОТІВКОВА ОПЛАТА 120,00').amount,120);
+assert.equal(parseReceiptText('Молоко 25,00\nХліб 20,00\nВСЬОГО 45,00').category,'food');
+assert.equal(parseReceiptText('EVA\nСУМА 120,00').category,'beauty');
+assert.equal(parseReceiptText('Lidl\nTOTAL 12,34 EUR').category,'food');
+assert.equal(parseReceiptText('ФОП Тест\nШампунь 80,00\nДезодорант 70,00\nСУМА 150,00').category,'beauty');
+assert.equal(parseReceiptText('Ціна 12,00\nПДВ 2,00\nГОТІВКА 100,00').amount,null);
+assert.equal(parseReceiptText('СУМА 100,00\nРАЗОМ 200,00').amountCandidates.length,2);
+const choosePass=vm.runInNewContext(between('    function chooseReceiptPass(', '    let receiptCameraStream')+'\nchooseReceiptPass');
+const pass=(text,confidence=80)=>({receipt:parseReceiptText(text),confidence});
+assert.equal(choosePass([pass('АТБ\nСУМА 100,00'),pass('ДО СПЛАТИ 99,50')]).amount,99.5);
+assert.equal(choosePass([pass('СУМА 100,00'),pass('СУМА 200,00')]).amount,null);
+assert.equal(choosePass([pass('АТБ\nПДВ 20,00'),pass('ВСЬОГО 120,00')]).category,'food');
+assert.ok(html.includes("await runPass(await receiptEnhancedImage(image),'11')"));
