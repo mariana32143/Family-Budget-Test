@@ -604,3 +604,21 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes("viewSavedPurchasePhotos(photo.dataset.historyPhoto.split(','))"));
   assert.ok(html.includes('const photoKeys=[\'photoRef\',\'photoRefs\']'));
 }
+
+// Camera-return draft is scoped to the authenticated workspace, budget, month and currency.
+{
+  const check=vm.runInNewContext(between('    function expenseDraftStorageKey(', '    function readExpenseDraft(')+'\n({expenseDraftStorageKey,validExpenseDraft})',{validPurchasePhotoRef:v=>typeof v==='string'&&/^[a-f0-9]{48}$/.test(v)?v:''});
+  const draft={scope:'private:owner:budget',month:'2026-12',currency:'UAH',billId:'',newId:'bill_123_abcd',fields:{expenseTitleInput:'Чек',expenseAmountInput:'120'},items:[{ref:'a'.repeat(48),isNew:true},{ref:'b'.repeat(48),isNew:true}]};
+  assert.equal(check.validExpenseDraft(draft,draft.scope,draft.month,draft.currency),true);
+  assert.equal(check.validExpenseDraft(draft,'private:other:budget',draft.month,draft.currency),false);
+  assert.equal(check.validExpenseDraft(draft,draft.scope,'2027-01',draft.currency),false);
+  assert.equal(check.validExpenseDraft(draft,draft.scope,draft.month,'EUR'),false);
+  assert.equal(check.validExpenseDraft({...draft,items:[draft.items[0],draft.items[0]]},draft.scope,draft.month,draft.currency),false);
+  assert.notEqual(check.expenseDraftStorageKey(draft.scope,draft.month),check.expenseDraftStorageKey('other',draft.month));
+  assert.ok(html.includes("navigator.mediaDevices.getUserMedia"));
+  assert.ok(html.includes('sessionStorage.setItem(expenseDraftStorageKey'));
+  assert.ok(html.includes("await purchasePhotoOperation(session.scope,item.ref,'put',blob)"));
+  assert.ok(html.includes('id:editId||session.newId'));
+  assert.ok(html.includes('clearExpenseDraft(session);closePurchaseCamera()'));
+  assert.ok(html.includes('showBudgetWorkspace();restoreExpenseDraft();'));
+}
