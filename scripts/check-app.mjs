@@ -44,17 +44,6 @@ assert.ok(html.includes('function resolveSyncConflict(choice)'), 'Conflict resol
 assert.ok(html.includes('function createSecureRoomCode()'), 'Cryptographic invitation code generator is missing');
 
 
-const receiptParser = moduleScripts[0][1].match(/    function validPurchaseDate\(value\) \{[\s\S]*?(?=    let receiptOcrBusy)/);
-assert.ok(receiptParser, 'Receipt parser not found');
-const parseReceiptText = vm.runInNewContext(receiptParser[0] + '\nparseReceiptText');
-assert.equal(parseReceiptText('АТБ\n08.12.2026\nСУМА 424,40\nПДВ 70,73\nГОТІВКА 500,00\nРЕШТА 75,60').amount, 424.4);
-assert.equal(parseReceiptText('ТОВ Тест\nВСЬОГО\n1 234.56').amount, 1234.56);
-assert.equal(parseReceiptText('ПДВ 20,00\nЗнижка 15,00\nГотівка 100,00').amount, null);
-assert.equal(parseReceiptText('СУМА 100,00\nРАЗОМ 200,00').amount, null);
-assert.equal(parseReceiptText('СУМА 100,00\nРАЗОМ 100,00').amount, 100);
-assert.equal(parseReceiptText('АТБ\n08.12.2026\nСУМА 424,40').purchaseDate, '2026-12-08');
-assert.equal(parseReceiptText('АТБ\n31.02.2026\nСУМА 424,40').purchaseDate, '');
-assert.equal(parseReceiptText('АТБ\nСУМА 424,40').category, 'food');
 assert.ok(html.includes('state.bills.filter(b => !b.oneTime).map'), 'One-time expenses must not roll into the next month');
 assert.ok(html.includes('oneTime: bill.oneTime === true'), 'One-time expense type must be archived');
 
@@ -96,7 +85,7 @@ const sandbox = { state:JSON.parse(JSON.stringify(initialState)), nowMonth:'2026
 };
 const ctx = vm.createContext(sandbox);
 vm.runInContext('function getCurrentMonthKey(){return nowMonth;} function commitStateChange(){commits++;} function createSecureRoomCode(){return "test";} function createDefaultSpace(){return {id:"test",name:"Test",icon:"x",type:"personal",roomCode:"test",monthKey:"2026-12",partner1Name:"A",partner2Name:"B",bills:[]};}\n' +
-  financialFunctions + between('    function normalizeCategoryLimits(', '    function renderCategoryLimits(') + between('    function validPurchaseDate(', '    function parseReceiptText(') +
+  financialFunctions + between('    function normalizeCategoryLimits(', '    function renderCategoryLimits(') + between('    function validPurchaseDate(', '    let purchasePhotoDbPromise') +
   between('    function sanitizeSpace(', '    function loadSpacesStore(') +
   between('    function isBudgetMonthKey(', '    function commitStateChange('), ctx);
 vm.runInContext('performNewMonthReset({resetExtra:true,resetBase:false})',ctx);
@@ -168,7 +157,7 @@ const archiveContext = vm.createContext({
   commits:0, document:{getElementById:id=>({value:id==='archiveMonthInput'?'2027-01':'1000'})},
   showToast:()=>{}, confirm:()=>true, closeSheet:()=>{}
 });
-vm.runInContext(financialFunctions + between('    function isBudgetMonthKey(', '    function currentMonthSnapshot(') + between('    function validPurchaseDate(', '    function parseReceiptText(') + between('    function buildEditedArchive(', '    function renderHistory(') +
+vm.runInContext(financialFunctions + between('    function isBudgetMonthKey(', '    function currentMonthSnapshot(') + between('    function validPurchaseDate(', '    let purchasePhotoDbPromise') + between('    function buildEditedArchive(', '    function renderHistory(') +
   '\nfunction commitStateChange(){commits++;}',archiveContext);
 vm.runInContext(`
   readArchiveRows=kind=>kind==='bill'?[{title:'Покупка',amount:120.34,category:'other',paid:true,oneTime:true,purchaseDate:'2026-12-01'}]:[{title:'Подарок',amount:50.01,category:'other_income'}];
@@ -279,14 +268,9 @@ assert.ok(html.includes('html[data-theme="dark"] [class*="bg-[#f8f9fd]"]'));
 assert.ok(html.includes('html[data-theme="dark"] #splitIncomeInputs input'));
 
 
-const resizeReceipt = vm.runInNewContext(between('    function receiptImageDimensions(', '    async function receiptFrameBlob(') + '\nreceiptImageDimensions');
-for(const [width,height] of [[4000,3000],[3000,4000],[200,300],[1000,8000],[1800,1800]]) {
-  const result=resizeReceipt(width,height);
-  assert.ok(result.width*result.height<=3500000);
-  assert.ok(Math.max(result.width,result.height)<=2600);
-  assert.ok(result.width<=width && result.height<=height);
-}
-assert.throws(()=>resizeReceipt(0,100));
+const resizePhoto=vm.runInNewContext(between('    function purchasePhotoDimensions(', '    async function preparePurchasePhoto(')+'\npurchasePhotoDimensions');
+for(const [width,height] of [[4000,3000],[3000,4000],[200,300],[1000,8000],[1800,1800]]){const dim=resizePhoto(width,height);assert.ok(dim.width*dim.height<=3000000);assert.ok(Math.max(dim.width,dim.height)<=2400);assert.ok(dim.width<=width&&dim.height<=height);}
+assert.throws(()=>resizePhoto(0,100));
 const decodeInvite=vm.runInNewContext(between('    function parseBudgetInvitation(', '    function acceptBudgetInvitation(')+'\nparseBudgetInvitation',{URL,atob:s=>Buffer.from(s,'base64').toString('binary')});
 const invitation={space:{name:'Тест',type:'shared',roomCode:'a'.repeat(64)},config:{projectId:'test',apiKey:'example',unexpected:'omit'}};
 const encodedInvite=encodeURIComponent(Buffer.from(JSON.stringify(invitation),'utf8').toString('base64'));
@@ -298,8 +282,8 @@ for(const url of ['http://localhost:8000/#pair='+encodedInvite,'https://example.
   assert.equal(parsed.config.unexpected,undefined);
 }
 assert.throws(()=>decodeInvite('https://example.com/'));
-assert.ok(html.includes('getUserMedia'));
-assert.ok(html.includes('worker.recognize(input)'));
+assert.ok(html.includes('capture="environment"'));
+assert.ok(html.includes("indexedDB.open('family-budget-purchase-photos-v1',1)"));
 assert.ok(html.includes('joinBudgetLinkBtn'));
 
 
@@ -521,45 +505,6 @@ console.log('App validation passed');
   assert.equal(goalTools.goalSavedAmount({...budget,bills:[],history:[]},goal),225.5);
 }
 
-// Receipts: source currency is independent of the budget currency, ambiguous symbols need review.
-assert.equal(parseReceiptText('АТБ\nСУМА 424,40 грн').currency,'UAH');
-assert.equal(parseReceiptText('СУМА 424,40 ₴').currency,'UAH');
-assert.equal(parseReceiptText('TOTAL € 1.234,56').amount,1234.56);
-assert.equal(parseReceiptText('TOTAL € 1.234,56').currency,'EUR');
-assert.equal(parseReceiptText('TOTAL USD 1,234.56').amount,1234.56);
-assert.equal(parseReceiptText('TOTAL USD 1,234.56').currency,'USD');
-assert.equal(parseReceiptText('TOTAL $ 10.00').currency,null);
-assert.equal(parseReceiptText('TOTAL 10.00 USD EUR').currency,null);
-assert.equal(parseReceiptText('ВСЬОГО 10,00').currencyEvidence,'inferred');
-assert.equal(parseReceiptText('TOTAL 10.00 PLN\nVAT EUR').currency,'PLN');
-assert.equal(parseReceiptText('TOTAL 10.00').currency,null);
-const receiptConversion=vm.runInNewContext(between('    function convertReceiptAmount(', '    function startReceiptFx(')+'\nconvertReceiptAmount');
-assert.equal(receiptConversion(1250,0.02),25);
-assert.equal(receiptConversion(10,1),10);
-assert.equal(receiptConversion(123.45,0.02),2.47);
-assert.throws(()=>receiptConversion(10,0));assert.throws(()=>receiptConversion(1e9,10));
-assert.ok(html.includes('id="receiptOriginalCurrency"'));assert.ok(html.includes('id="receiptLanguageSelect"'));
-assert.ok(html.includes('await loadCurrencyQuote(from,session.to)'));
-assert.ok(html.includes('receiptFxSession.ready'));
-
-assert.equal(parseReceiptText('СУМА 100,00\nДО СПЛАТИ 99,50\nГОТІВКА 100,00\nРЕШТА 0,50').amount,99.5);
-assert.equal(parseReceiptText('*** ВСЬОГО: 234, 50 грн').amount,234.5);
-assert.equal(parseReceiptText('СУМА\n450 грн').amount,450);
-assert.equal(parseReceiptText('СУМА 12,5').amount,12.5);
-assert.equal(parseReceiptText('ПДВ 20,00\nБЕЗГОТІВКОВА ОПЛАТА 120,00').amount,120);
-assert.equal(parseReceiptText('Молоко 25,00\nХліб 20,00\nВСЬОГО 45,00').category,'food');
-assert.equal(parseReceiptText('EVA\nСУМА 120,00').category,'beauty');
-assert.equal(parseReceiptText('Lidl\nTOTAL 12,34 EUR').category,'food');
-assert.equal(parseReceiptText('ФОП Тест\nШампунь 80,00\nДезодорант 70,00\nСУМА 150,00').category,'beauty');
-assert.equal(parseReceiptText('Ціна 12,00\nПДВ 2,00\nГОТІВКА 100,00').amount,null);
-assert.equal(parseReceiptText('СУМА 100,00\nРАЗОМ 200,00').amountCandidates.length,2);
-const choosePass=vm.runInNewContext(between('    function chooseReceiptPass(', '    let receiptCameraStream')+'\nchooseReceiptPass');
-const pass=(text,confidence=80)=>({receipt:parseReceiptText(text),confidence});
-assert.equal(choosePass([pass('АТБ\nСУМА 100,00'),pass('ДО СПЛАТИ 99,50')]).amount,99.5);
-assert.equal(choosePass([pass('СУМА 100,00'),pass('СУМА 200,00')]).amount,null);
-assert.equal(choosePass([pass('АТБ\nПДВ 20,00'),pass('ВСЬОГО 120,00')]).category,'food');
-assert.ok(html.includes("await runPass(await receiptEnhancedImage(image),'11')"));
-
 // Public welcome link is independent of the active budget and strips invitation data.
 const welcomeUtils=vm.runInNewContext(between('    function publicAppUrl(', '    function renderWelcomeActions(')+'\n({publicAppUrl,shouldOpenWelcome})',{URL});
 assert.equal(welcomeUtils.publicAppUrl('https://example.com/Family-Budget-Test/?pair=SECRET#pair=PRIVATE'),'https://example.com/Family-Budget-Test/#welcome');
@@ -571,3 +516,19 @@ assert.ok(html.includes('temporaryWelcomeBudgets.add(initial)'));
 assert.ok(html.includes('if(temporaryWelcomeBudgets.has(state))return;'));
 assert.ok(html.includes('id="sharePublicAppBtn"'));
 assert.ok(html.includes('data-landing="true"'));
+
+// Photo links survive financial sanitization, archive snapshots and currency conversion.
+{
+  const ref='a'.repeat(48),photoBudget={...sampleBudget,bills:[{...sampleBills[0],photoRef:ref}],history:[{monthKey:'2026-11',totalIncome:100,totalBills:10,paidBills:10,bills:[{title:'Old',amount:10,paid:true,photoRef:ref}]}]};
+  sandbox.photoBudget=photoBudget;
+  const normalized=vm.runInContext("sanitizeSpace(photoBudget)",ctx);
+  assert.equal(normalized.bills[0].photoRef,ref);assert.equal(normalized.history[0].bills[0].photoRef,ref);
+  const helpers=vm.runInNewContext(financialFunctions+'\n({purchasePhotoFields,convertBudgetCurrency})');
+  assert.equal(helpers.purchasePhotoFields({photoRef:ref}).photoRef,ref);
+  assert.equal(helpers.purchasePhotoFields({photoRef:'javascript:bad'}).photoRef,undefined);
+  assert.equal(helpers.convertBudgetCurrency(photoBudget,'EUR',.5).bills[0].photoRef,ref);
+  assert.ok(html.includes("...purchasePhotoFields(bill)"));
+  assert.ok(html.includes("data-history-photo"));
+  assert.ok(!html.includes('tesseract.min.js'));
+  assert.ok(html.includes("await purchasePhotoOperation(session.scope,session.ref,'put',session.blob)"));
+}
