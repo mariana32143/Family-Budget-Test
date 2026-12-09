@@ -385,11 +385,12 @@ for(const [code,symbol] of Object.entries(currencyTools.currencySymbols())){
   assert.equal(currencyTools.budgetTotals({type:'personal',currency:code,incomeCombined:100.25,bills:[{amount:30.15,paid:true}]}).cashOnHand,70.1);
 }
 assert.equal(currencyTools.canChangeBudgetCurrency({},null),true);
-assert.equal(currencyTools.canChangeBudgetCurrency({incomeCombined:100},null),false);
-assert.equal(currencyTools.canChangeBudgetCurrency({bills:[{amount:10}]},null),false);
-assert.equal(currencyTools.canChangeBudgetCurrency({history:[{}]},null),false);
-assert.equal(currencyTools.canChangeBudgetCurrency({goals:[{}]},null),false);
-assert.equal(currencyTools.canChangeBudgetCurrency({},{}),false);
+assert.equal(currencyTools.canChangeBudgetCurrency({incomeCombined:100},null),true);
+assert.equal(currencyTools.canChangeBudgetCurrency({bills:[{amount:10}]},null),true);
+assert.equal(currencyTools.canChangeBudgetCurrency({history:[{}]},null),true);
+assert.equal(currencyTools.canChangeBudgetCurrency({goals:[{}]},null),true);
+assert.equal(currencyTools.canChangeBudgetCurrency({},{}),true);
+assert.equal(currencyTools.canChangeBudgetCurrency(null,null),false);
 sandbox.currencySource={...sampleBudget,currency:'EUR'};
 const currencyRestored=vm.runInContext("buildRestoredBudgets(backupDocument([currencySource]),()=> 'c'.repeat(64))[0]",ctx);
 assert.equal(currencyRestored.currency,'EUR');
@@ -489,3 +490,14 @@ assert.equal(vm.runInContext("normalizeCategoryLimits({vaping:50,other_habits:10
 assert.equal(vm.runInContext("normalizeCategoryLimits({vaping:50}).other_habits",expandedCategoryVM),50);
 assert.ok(!html.includes('Вейпы и расходники'));
 console.log('App validation passed');
+
+// Currency changes require confirmation, keep all numeric amounts and use normal sync.
+{
+  const handlerSource=html.slice(html.indexOf("      document.getElementById('currentBudgetCurrency').addEventListener"),html.indexOf("      document.getElementById('exportBackupBtn')",html.indexOf("      document.getElementById('currentBudgetCurrency').addEventListener")));
+  const state={currency:'UAH',incomeCombined:100,bills:[{amount:25}],history:[{totalIncome:50}],goals:[{target:500}],categoryLimits:{food:90}};
+  let handler,accepted=false,commits=0;
+  const target={value:'EUR'};
+  vm.runInNewContext(handlerSource,{state,cloudSettings:{config:{}},normalizeCurrency:currencyTools.normalizeCurrency,canChangeBudgetCurrency:currencyTools.canChangeBudgetCurrency,document:{getElementById:()=>({addEventListener:(_,fn)=>handler=fn})},confirm:()=>accepted,commitStateChange:()=>commits++,showToast:()=>{}});
+  handler({target});assert.equal(state.currency,'UAH');assert.equal(target.value,'UAH');assert.equal(commits,0);
+  accepted=true;target.value='EUR';handler({target});assert.equal(state.currency,'EUR');assert.equal(commits,1);assert.equal(state.incomeCombined,100);assert.equal(state.bills[0].amount,25);assert.equal(state.history[0].totalIncome,50);assert.equal(state.goals[0].target,500);assert.equal(state.categoryLimits.food,90);
+}

@@ -795,7 +795,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.0.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.1.</p></div>
       <section class="feature-card space-y-3" id="googleAccountCard">
         <div class="flex items-center gap-3">
           <div class="w-14 h-14 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center text-2xl font-bold shrink-0" id="googleAccountAvatar">👤</div>
@@ -1329,7 +1329,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v29';
+    const CACHE_VERSION = 'budget-preview-pwa-v30';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1889,11 +1889,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       return formatted+' '+currencySymbol(currency);
     }
     function canChangeBudgetCurrency(budget,settings) {
-      // Never reinterpret existing amounts or change the denomination of a connected room.
-      return !settings && !['incomePartner1','incomePartner2','incomeCombined'].some(k=>moneyCents(budget[k])>0)
-        && !(budget.bills||[]).some(b=>moneyCents(b.amount)>0||b.paid)
-        && !(budget.extraIncomes||[]).length && !(budget.history||[]).length
-        && !(budget.goals||[]).length && !Object.keys(budget.categoryLimits||{}).length;
+      // The denomination is a budget-wide setting; existing amounts are not converted.
+      return Boolean(budget && typeof budget==='object');
     }
     function normalizeMoney(value) {
       return moneyCents(value) / 100;
@@ -2186,7 +2183,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       const currencySelect=document.getElementById('currentBudgetCurrency');
       currencySelect.value=currency;
       currencySelect.disabled=!canChangeBudgetCurrency(state,cloudSettings);
-      document.getElementById('currencySettingsHint').textContent=currencySelect.disabled?'Валюта закреплена за бюджетом с данными или облачным подключением. Для другой валюты создайте новый бюджет.':'Можно изменить валюту пустого локального бюджета. Суммы не конвертируются.';
+      document.getElementById('currencySettingsHint').textContent='Валюту можно менять в любое время. Она применяется ко всему бюджету, включая историю, цели и лимиты. Числовые суммы не конвертируются. В общем бюджете изменение синхронизируется.';
 
       const isPersonal = state.type === 'personal';
       document.getElementById('heroTotalIncomeTitle').textContent = isPersonal ? 'Мой доход за месяц' : 'Заработали вместе';
@@ -3802,9 +3799,18 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         }catch(_){showToast('Не удалось прочитать приглашение. Вставьте полную ссылку из подключённого бюджета.','error');}
       });
       document.getElementById('currentBudgetCurrency').addEventListener('change',e=>{
-        if(!canChangeBudgetCurrency(state,cloudSettings)){renderAll();return;}
-        state.currency=normalizeCurrency(e.target.value);
+        const previous=normalizeCurrency(state.currency);
+        const next=normalizeCurrency(e.target.value);
+        if(next===previous)return;
+        if(!canChangeBudgetCurrency(state,cloudSettings)){e.target.value=previous;return;}
+        const sharedNotice=cloudSettings?' Изменение будет отправлено в облако при синхронизации.':'';
+        if(!confirm('Изменить валюту всего бюджета с '+previous+' на '+next+'?\n\nДоходы, расходы, история, цели и лимиты будут отображаться в новой валюте, но числа останутся прежними (например, 100 '+previous+' станет 100 '+next+'). Пересчёта по курсу нет.'+sharedNotice)){
+          e.target.value=previous;
+          return;
+        }
+        state.currency=next;
         commitStateChange('валюта бюджета');
+        showToast('Валюта бюджета изменена: '+next,'success');
       });
       document.getElementById('exportBackupBtn').addEventListener('click',downloadBudgetBackup);
       document.getElementById('restoreBackupBtn').addEventListener('click',()=>document.getElementById('backupFileInput').click());
