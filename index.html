@@ -278,6 +278,9 @@ html[data-accent]:not([data-accent="default"]) .history-live-card, html[data-acc
 html[data-accent]:not([data-accent="default"])[data-theme="dark"] .feature-button:not(.primary), html[data-accent]:not([data-accent="default"])[data-theme="dark"] .history-live-label, html[data-accent]:not([data-accent="default"])[data-theme="dark"] [class~="bg-indigo-50"], html[data-accent]:not([data-accent="default"])[data-theme="dark"] [class~="bg-indigo-100"], html[data-accent]:not([data-accent="default"])[data-theme="dark"] [class~="bg-indigo-200"], html[data-accent]:not([data-accent="default"])[data-theme="dark"] .nav-tab-btn[aria-current="page"] .nav-pill {background:var(--accent-dark-soft) !important;color:var(--accent-dark-ink) !important;}
 html[data-accent]:not([data-accent="default"])[data-theme="dark"] [class~="text-indigo-600"], html[data-accent]:not([data-accent="default"])[data-theme="dark"] [class~="text-indigo-700"], html[data-accent]:not([data-accent="default"])[data-theme="dark"] [class~="text-indigo-800"], html[data-accent]:not([data-accent="default"])[data-theme="dark"] [class~="text-indigo-900"], html[data-accent]:not([data-accent="default"])[data-theme="dark"] .nav-tab-btn[aria-current="page"] .nav-label {color:var(--accent-dark-ink) !important;}
 html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-accent]:not([data-accent="default"]) select:focus-visible, html[data-accent]:not([data-accent="default"]) button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+    #currencyChangeDialog:not([open]) { display:none; }
+    #currencyChangeDialog::backdrop { background:rgba(15,23,42,.56); }
+    #currencyConvertBtn:disabled { opacity:.45;cursor:not-allowed; }
 </style>
 <style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.-top-0\.5{top:-0.125rem}.bottom-0{bottom:0px}.left-0{left:0px}.left-1\/2{left:50%}.right-0{right:0px}.right-1\.5{right:0.375rem}.right-3\.5{right:0.875rem}.right-4{right:1rem}.top-0{top:0px}.top-1{top:0.25rem}.top-4{top:1rem}.z-30{z-index:30}.z-40{z-index:40}.z-\[90\]{z-index:90}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.mt-3{margin-top:0.75rem}.mt-6{margin-top:1.5rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1\.5{height:0.375rem}.h-11{height:2.75rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-8{height:2rem}.h-\[18px\]{height:18px}.h-full{height:100%}.h-7{height:1.75rem}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-16{width:4rem}.w-2{width:0.5rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-8{width:2rem}.w-\[92\%\]{width:92%}.w-full{width:100%}.w-7{width:1.75rem}.min-w-0{min-width:0px}.min-w-\[18px\]{min-width:18px}.max-w-\[120px\]{max-width:120px}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.flex-\[2\]{flex:2}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-1{gap:0.25rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-\[28px\]{border-radius:28px}.rounded-\[30px\]{border-radius:30px}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:0.75rem}.rounded-md{border-radius:0.375rem}.border{border-width:1px}.border-2{border-width:2px}.border-t{border-top-width:1px}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-200\/80{border-color:rgb(167 243 208 / 0.8)}.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183 / var(--tw-border-opacity, 1))}.border-indigo-100{--tw-border-opacity:1;border-color:rgb(224 231 255 / var(--tw-border-opacity, 1))}.border-indigo-600{--tw-border-opacity:1;border-color:rgb(79 70 229 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/70{border-color:rgb(226 232 240 / 0.7)}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.border-indigo-300{--tw-border-opacity:1;border-color:rgb(165 180 252 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.bg-\[\#10b981\]{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-\[\#e3e5ff\]{--tw-bg-opacity:1;background-color:rgb(227 229 255 / var(--tw-bg-opacity, 1))}.bg-\[\#e8ebfa\]{--tw-bg-opacity:1;background-color:rgb(232 235 250 / var(--tw-bg-opacity, 1))}.bg-\[\#f1f3f9\]{--tw-bg-opacity:1;background-color:rgb(241 243 249 / var(--tw-bg-opacity, 1))}.bg-\[\#f6f7fc\]\/95{background-color:rgb(246 247 252 / 0.95)}.bg-\[\#f8f9fd\]{--tw-bg-opacity:1;background-color:rgb(248 249 253 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-amber-50\/70{background-color:rgb(255 251 235 / 0.7)}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-50\/70{background-color:rgb(236 253 245 / 0.7)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-indigo-100\/80{background-color:rgb(224 231 255 / 0.8)}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-indigo-50\/80{background-color:rgb(238 242 255 / 0.8)}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-50\/90{background-color:rgb(248 250 252 / 0.9)}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-indigo-50\/70{background-color:rgb(238 242 255 / 0.7)}.bg-slate-400{--tw-bg-opacity:1;background-color:rgb(148 163 184 / var(--tw-bg-opacity, 1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.from-\[\#5438dc\]{--tw-gradient-from:#5438dc var(--tw-gradient-from-position);--tw-gradient-to:rgb(84 56 220 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-\[\#4b2fd6\]{--tw-gradient-to:rgb(75 47 214 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #4b2fd6 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-\[\#6828d9\]{--tw-gradient-to:#6828d9 var(--tw-gradient-to-position)}.p-1{padding:0.25rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.pb-1{padding-bottom:0.25rem}.pb-2\.5{padding-bottom:0.625rem}.pt-1\.5{padding-top:0.375rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-amber-950{--tw-text-opacity:1;color:rgb(69 26 3 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59 / var(--tw-text-opacity, 1))}.text-indigo-100\/95{color:rgb(224 231 255 / 0.95)}.text-indigo-200\/80{color:rgb(199 210 254 / 0.8)}.text-indigo-600{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.text-indigo-800{--tw-text-opacity:1;color:rgb(55 48 163 / var(--tw-text-opacity, 1))}.text-indigo-900{--tw-text-opacity:1;color:rgb(49 46 129 / var(--tw-text-opacity, 1))}.text-indigo-950{--tw-text-opacity:1;color:rgb(30 27 75 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-white\/95{color:rgb(255 255 255 / 0.95)}.text-transparent{color:transparent}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-emerald-600{accent-color:#059669}.accent-indigo-600{accent-color:#4f46e5}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-indigo-900\/15{--tw-shadow-color:rgb(49 46 129 / 0.15);--tw-shadow:var(--tw-shadow-colored)}.shadow-indigo-950\/15{--tw-shadow-color:rgb(30 27 75 / 0.15);--tw-shadow:var(--tw-shadow-colored)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.focus-within\:border-indigo-400:focus-within{--tw-border-opacity:1;border-color:rgb(129 140 248 / var(--tw-border-opacity, 1))}.hover\:bg-\[\#d5d8ff\]:hover{--tw-bg-opacity:1;background-color:rgb(213 216 255 / var(--tw-bg-opacity, 1))}.hover\:bg-\[\#dce1f7\]:hover{--tw-bg-opacity:1;background-color:rgb(220 225 247 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-700:hover{--tw-bg-opacity:1;background-color:rgb(180 83 9 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-100:hover{--tw-bg-opacity:1;background-color:rgb(224 231 255 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-200\/70:hover{background-color:rgb(199 210 254 / 0.7)}.hover\:bg-indigo-700:hover{--tw-bg-opacity:1;background-color:rgb(67 56 202 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-50:hover{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:text-indigo-600:hover{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.hover\:text-indigo-700:hover{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.hover\:text-rose-600:hover{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.focus\:border-emerald-500:focus{--tw-border-opacity:1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.focus\:border-indigo-500:focus{--tw-border-opacity:1;border-color:rgb(99 102 241 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}@media (min-width: 640px){.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-\[42px\]{font-size:42px}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}</style></head>
 <body class="text-slate-900 antialiased min-h-screen">
@@ -795,7 +798,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.2.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.3.</p></div>
       <section class="feature-card space-y-3" id="googleAccountCard">
         <div class="flex items-center gap-3">
           <div class="w-14 h-14 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center text-2xl font-bold shrink-0" id="googleAccountAvatar">👤</div>
@@ -833,6 +836,16 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         <h2 class="feature-title">💱 Валюта текущего бюджета</h2>
         <select id="currentBudgetCurrency" class="feature-control" aria-label="Валюта текущего бюджета"><option value="UAH">UAH · Украинская гривна (₴)</option><option value="USD">USD · Доллар США ($)</option><option value="EUR">EUR · Евро (€)</option><option value="PLN">PLN · Польский злотый (zł)</option><option value="GBP">GBP · Фунт стерлингов (£)</option><option value="CZK">CZK · Чешская крона (Kč)</option><option value="CHF">CHF · Швейцарский франк (CHF)</option><option value="CAD">CAD · Канадский доллар (CA$)</option><option value="AUD">AUD · Австралийский доллар (A$)</option><option value="RON">RON · Румынский лей (lei)</option><option value="MDL">MDL · Молдавский лей (MDL)</option><option value="SEK">SEK · Шведская крона (SEK)</option><option value="NOK">NOK · Норвежская крона (NOK)</option><option value="DKK">DKK · Датская крона (DKK)</option><option value="TRY">TRY · Турецкая лира (₺)</option><option value="HUF">HUF · Венгерский форинт (Ft)</option></select>
         <p id="currencySettingsHint" class="feature-hint"></p>
+        <dialog id="currencyChangeDialog" aria-labelledby="currencyChangeTitle" class="feature-card" style="position:fixed;inset:0;margin:auto;width:min(92vw,420px);max-height:85vh;overflow:auto;box-shadow:0 20px 70px #0005;color:inherit">
+          <h2 id="currencyChangeTitle" class="feature-title">Изменение валюты бюджета</h2>
+          <p id="currencyChangeDescription" class="feature-hint"></p>
+          <p id="currencyChangeRate" class="feature-hint" role="status" aria-live="polite"></p>
+          <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer" class="feature-hint" style="text-decoration:underline">Rates By Exchange Rate API</a>
+          <button type="button" id="currencyConvertBtn" class="feature-button primary" disabled>Пересчитать все суммы</button>
+          <button type="button" id="currencyRelabelBtn" class="feature-button">Только изменить валюту</button>
+          <button type="button" id="currencyCancelBtn" class="feature-button">Отмена</button>
+          <p class="feature-hint">Пересчёт применяется также к архивным месяцам по одному текущему курсу, а не историческим курсам. Возможна разница в копейках из-за округления. Рекомендуется сначала скачать резервную копию.</p>
+        </dialog>
       </section>
       <!-- Управление бюджетами и общий доступ с другими людьми -->
       <div class="bg-white rounded-[28px] p-4 sm:p-5 border border-slate-200/70 shadow-xs space-y-3">
@@ -1329,7 +1342,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v31';
+    const CACHE_VERSION = 'budget-preview-pwa-v32';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1902,6 +1915,53 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       // The denomination is a budget-wide setting; existing amounts are not converted.
       return Boolean(budget && typeof budget==='object');
     }
+    function convertBudgetCurrency(budget,next,rate) {
+      if(!budget||!Object.prototype.hasOwnProperty.call(currencySymbols(),next)||!Number.isFinite(rate)||rate<=0)throw Error('INVALID_RATE');
+      const convert=(value,preservePositive=false)=>{
+        const n=Number(value);
+        if(!Number.isFinite(n)||n<0)throw Error('INVALID_AMOUNT');
+        const cents=Math.round((n*rate+Number.EPSILON*n*rate)*100);
+        if(!Number.isSafeInteger(cents)||cents>100000000000||(preservePositive&&n>0&&cents===0))throw Error('AMOUNT_OUT_OF_RANGE');
+        return cents/100;
+      };
+      const fields=(obj,keys)=>{for(const key of keys)if(Object.prototype.hasOwnProperty.call(obj,key))obj[key]=convert(obj[key]);};
+      const rows=list=>{for(const item of list||[])item.amount=convert(item.amount);};
+      const nextBudget=JSON.parse(JSON.stringify(budget));
+      fields(nextBudget,['incomePartner1','incomePartner2','incomeCombined']);
+      rows(nextBudget.bills);rows(nextBudget.extraIncomes);
+      for(const key of Object.keys(nextBudget.categoryLimits||{}))nextBudget.categoryLimits[key]=convert(nextBudget.categoryLimits[key],true);
+      for(const goal of nextBudget.goals||[]){
+        goal.target=convert(goal.target,true);goal.saved=convert(goal.saved);
+        for(const entry of goal.externalContributions||[])entry.amount=convert(entry.amount,true);
+      }
+      for(let i=0;i<(nextBudget.history||[]).length;i++){
+        const entry=nextBudget.history[i],original=budget.history[i];
+        const detailedIncome=Number.isFinite(original.baseIncome)&&Number.isFinite(original.extraIncome)&&Array.isArray(original.extraIncomes)
+          && moneyCents(original.extraIncome)===original.extraIncomes.reduce((sum,x)=>sum+moneyCents(x.amount),0)
+          && moneyCents(original.totalIncome)===moneyCents(original.baseIncome)+moneyCents(original.extraIncome);
+        const detailedBills=Array.isArray(original.bills)
+          && moneyCents(original.totalBills)===original.bills.reduce((sum,x)=>sum+moneyCents(x.amount),0)
+          && moneyCents(original.paidBills)===original.bills.reduce((sum,x)=>sum+(x.paid?moneyCents(x.amount):0),0);
+        fields(entry,['baseIncome','extraIncome','totalIncome','totalBills','paidBills','unpaidBills']);
+        rows(entry.bills);rows(entry.extraIncomes);
+        if(detailedIncome){
+          entry.extraIncome=sumMoney(entry.extraIncomes);
+          entry.totalIncome=(moneyCents(entry.baseIncome)+Math.round(entry.extraIncome*100))/100;
+        }
+        if(detailedBills){
+          entry.totalBills=sumMoney(entry.bills);
+          entry.paidBills=sumMoney(entry.bills.filter(x=>x.paid));
+          entry.unpaidBills=(Math.round(entry.totalBills*100)-Math.round(entry.paidBills*100))/100;
+        }else if(Number.isFinite(entry.totalBills)&&Number.isFinite(entry.paidBills)&&entry.totalBills>=entry.paidBills){
+          entry.unpaidBills=(Math.round(entry.totalBills*100)-Math.round(entry.paidBills*100))/100;
+        }
+        for(const key of ['totalIncome','totalBills','paidBills','unpaidBills','extraIncome'])if(Number.isFinite(entry[key])&&entry[key]>1e9)throw Error('AMOUNT_OUT_OF_RANGE');
+        if(Object.prototype.hasOwnProperty.call(entry,'cashOnHand'))entry.cashOnHand=(Math.round(entry.totalIncome*100)-Math.round(entry.paidBills*100))/100;
+        if(Object.prototype.hasOwnProperty.call(entry,'projectedLeft'))entry.projectedLeft=(Math.round(entry.totalIncome*100)-Math.round(entry.totalBills*100))/100;
+      }
+      nextBudget.currency=next;
+      return nextBudget;
+    }
     function normalizeMoney(value) {
       return moneyCents(value) / 100;
     }
@@ -2193,7 +2253,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       const currencySelect=document.getElementById('currentBudgetCurrency');
       currencySelect.value=currency;
       currencySelect.disabled=!canChangeBudgetCurrency(state,cloudSettings);
-      document.getElementById('currencySettingsHint').textContent='Валюту можно менять в любое время. Она применяется ко всему бюджету, включая историю, цели и лимиты. Числовые суммы не конвертируются. В общем бюджете изменение синхронизируется.';
+      document.getElementById('currencySettingsHint').textContent='Выберите валюту: можно пересчитать все суммы по актуальному справочному курсу или оставить числа прежними. В общем бюджете изменение синхронизируется.';
 
       const isPersonal = state.type === 'personal';
       document.getElementById('heroTotalIncomeTitle').textContent = isPersonal ? 'Мой доход за месяц' : 'Заработали вместе';
@@ -3820,6 +3880,67 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       }));
     }
 
+    let currencyChangeSession=null,currencyRateCache=null;
+    function parseCurrencyQuote(data,from,to,now=Date.now()){
+      const stamp=Number(data?.time_last_update_unix)*1000;
+      const a=data?.rates?.[from],b=data?.rates?.[to];
+      if(data?.result!=='success'||data.base_code!=='USD'||!Number.isFinite(a)||a<=0||!Number.isFinite(b)||b<=0||!Number.isFinite(stamp)||stamp>now+3600000||now-stamp>3*86400000)throw Error('RATE_UNAVAILABLE');
+      const rate=b/a;
+      if(!Number.isFinite(rate)||rate<=0)throw Error('RATE_UNAVAILABLE');
+      return {rate,stamp};
+    }
+    async function loadCurrencyQuote(from,to){
+      if(currencyRateCache&&Date.now()<Number(currencyRateCache.time_next_update_unix)*1000)return parseCurrencyQuote(currencyRateCache,from,to);
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),10000);
+      try{
+        const response=await fetch('https://open.er-api.com/v6/latest/USD',{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+        if(!response.ok)throw Error('RATE_UNAVAILABLE');
+        const data=await response.json();
+        const quote=parseCurrencyQuote(data,from,to);
+        currencyRateCache=data;
+        return quote;
+      }finally{clearTimeout(timer);}
+    }
+    function isCurrentCurrencyChange(session){
+      return Boolean(session&&currencyChangeSession===session&&state===session.original&&JSON.stringify(state)===session.snapshot&&cloudSettings===session.settings);
+    }
+    async function openCurrencyChange(next){
+      const previous=normalizeCurrency(state.currency);
+      if(previous===next||!canChangeBudgetCurrency(state,cloudSettings))return;
+      const dialog=document.getElementById('currencyChangeDialog');
+      if(dialog.open)return;
+      const session={original:state,snapshot:JSON.stringify(state),settings:cloudSettings,previous,next,quote:null};
+      currencyChangeSession=session;
+      document.getElementById('currencyChangeDescription').textContent='Изменить валюту всего бюджета с '+previous+' на '+next+'? Пересчитать доходы, расходы, архив, цели, внешние взносы и лимиты или оставить числа прежними?'+(cloudSettings?' Изменение синхронизируется с другими устройствами.':'');
+      const rateEl=document.getElementById('currencyChangeRate'),convertBtn=document.getElementById('currencyConvertBtn');
+      rateEl.textContent='Загружаем обменный курс…';convertBtn.disabled=true;
+      dialog.showModal();
+      try{
+        const quote=await loadCurrencyQuote(previous,next);
+        if(currencyChangeSession!==session||!dialog.open)return;
+        session.quote=quote;
+        rateEl.textContent='1 '+previous+' = '+new Intl.NumberFormat('ru-RU',{maximumSignificantDigits:8}).format(quote.rate)+' '+next+' · курс на '+new Date(quote.stamp).toLocaleDateString('ru-RU')+'.';
+        convertBtn.disabled=false;
+      }catch(_){if(currencyChangeSession===session&&dialog.open)rateEl.textContent='Курс недоступен. Пересчёт не выполнен. Можно отменить и повторить при наличии интернета либо выбрать только смену валюты.';}
+    }
+    function applyCurrencyChange(convert){
+      const session=currencyChangeSession,dialog=document.getElementById('currencyChangeDialog');
+      if(!isCurrentCurrencyChange(session)){dialog.close();showToast('Бюджет изменился. Повторите выбор валюты.','error');return;}
+      if(convert&&(!session.quote||Date.now()-session.quote.stamp>3*86400000))return;
+      let next;
+      try{
+        next=convert?convertBudgetCurrency(state,session.next,session.quote.rate):{...state,currency:session.next};
+        // Persist the entire replacement before updating the visible state or scheduling cloud sync.
+        const spaces=spacesStore.spaces.map(b=>b.id===state.id?next:b);
+        if(!spaces.some(b=>b.id===next.id))throw Error('MISSING_BUDGET');
+        localStorage.setItem(budgetStorageKey(SPACES_STORE_KEY),JSON.stringify({...spacesStore,activeSpaceId:next.id,spaces}));
+      }catch(_){showToast('Пересчёт или сохранение невозможны: проверьте свободное место и допустимые суммы. Бюджет не изменён.','error');return;}
+      state=next;
+      dialog.close();
+      commitStateChange(convert?'пересчёт валюты бюджета':'валюта бюджета');
+      showToast(convert?'Все суммы пересчитаны в '+session.next:'Валюта изменена без пересчёта: '+session.next,'success');
+    }
     function bindEvents() {
       bindGoogleAccount();
       document.getElementById('joinBudgetLinkBtn').addEventListener('click',()=>{
@@ -3833,19 +3954,14 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         }catch(_){showToast('Не удалось прочитать приглашение. Вставьте полную ссылку из подключённого бюджета.','error');}
       });
       document.getElementById('currentBudgetCurrency').addEventListener('change',e=>{
-        const previous=normalizeCurrency(state.currency);
         const next=normalizeCurrency(e.target.value);
-        if(next===previous)return;
-        if(!canChangeBudgetCurrency(state,cloudSettings)){e.target.value=previous;return;}
-        const sharedNotice=cloudSettings?' Изменение будет отправлено в облако при синхронизации.':'';
-        if(!confirm('Изменить валюту всего бюджета с '+previous+' на '+next+'?\n\nДоходы, расходы, история, цели и лимиты будут отображаться в новой валюте, но числа останутся прежними (например, 100 '+previous+' станет 100 '+next+'). Пересчёта по курсу нет.'+sharedNotice)){
-          e.target.value=previous;
-          return;
-        }
-        state.currency=next;
-        commitStateChange('валюта бюджета');
-        showToast('Валюта бюджета изменена: '+next,'success');
+        e.target.value=normalizeCurrency(state.currency);
+        openCurrencyChange(next);
       });
+      document.getElementById('currencyConvertBtn').addEventListener('click',()=>applyCurrencyChange(true));
+      document.getElementById('currencyRelabelBtn').addEventListener('click',()=>applyCurrencyChange(false));
+      document.getElementById('currencyCancelBtn').addEventListener('click',()=>document.getElementById('currencyChangeDialog').close());
+      document.getElementById('currencyChangeDialog').addEventListener('close',()=>{currencyChangeSession=null;document.getElementById('currentBudgetCurrency').value=normalizeCurrency(state.currency);});
       document.getElementById('exportBackupBtn').addEventListener('click',downloadBudgetBackup);
       document.getElementById('restoreBackupBtn').addEventListener('click',()=>document.getElementById('backupFileInput').click());
       document.getElementById('backupFileInput').addEventListener('change',e=>{const file=e.target.files?.[0];e.target.value='';restoreBudgetBackup(file);});

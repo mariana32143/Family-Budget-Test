@@ -491,17 +491,20 @@ assert.equal(vm.runInContext("normalizeCategoryLimits({vaping:50}).other_habits"
 assert.ok(!html.includes('Вейпы и расходники'));
 console.log('App validation passed');
 
-// Currency changes require confirmation, keep all numeric amounts and use normal sync.
+// Currency changes use an explicit three-choice dialog and a pure, atomic conversion.
 {
-  const handlerSource=html.slice(html.indexOf("      document.getElementById('currentBudgetCurrency').addEventListener"),html.indexOf("      document.getElementById('exportBackupBtn')",html.indexOf("      document.getElementById('currentBudgetCurrency').addEventListener")));
-  const state={currency:'UAH',incomeCombined:100,bills:[{amount:25}],history:[{totalIncome:50}],goals:[{target:500}],categoryLimits:{food:90}};
-  let handler,accepted=false,commits=0;
-  const target={value:'EUR'};
-  vm.runInNewContext(handlerSource,{state,cloudSettings:{config:{}},normalizeCurrency:currencyTools.normalizeCurrency,canChangeBudgetCurrency:currencyTools.canChangeBudgetCurrency,document:{getElementById:()=>({addEventListener:(_,fn)=>handler=fn})},confirm:()=>accepted,commitStateChange:()=>commits++,showToast:()=>{}});
-  handler({target});assert.equal(state.currency,'UAH');assert.equal(target.value,'UAH');assert.equal(commits,0);
-  accepted=true;target.value='EUR';handler({target});assert.equal(state.currency,'EUR');assert.equal(commits,1);assert.equal(state.incomeCombined,100);assert.equal(state.bills[0].amount,25);assert.equal(state.history[0].totalIncome,50);assert.equal(state.goals[0].target,500);assert.equal(state.categoryLimits.food,90);
+  const convert=vm.runInNewContext(financialFunctions+'\nconvertBudgetCurrency');
+  const original={id:'a',currency:'UAH',incomePartner1:100,incomePartner2:50,incomeCombined:150,bills:[{id:'b',amount:25,paid:true}],extraIncomes:[{id:'i',amount:20}],categoryLimits:{food:90},goals:[{id:'g',target:500,saved:100,externalContributions:[{id:'e',amount:25,source:'Подарок',createdAt:1}]}],history:[{monthKey:'2026-11',baseIncome:80,extraIncome:20,totalIncome:100,totalBills:25,paidBills:25,unpaidBills:0,bills:[{amount:25,paid:true}],extraIncomes:[{amount:20}]},{monthKey:'2026-10',totalIncome:50,totalBills:20,paidBills:10,unpaidBills:10,bills:[]}]};
+  const snapshot=JSON.stringify(original),converted=convert(original,'EUR',0.02);
+  assert.equal(JSON.stringify(original),snapshot);
+  assert.equal(converted.currency,'EUR');assert.equal(converted.incomeCombined,3);assert.equal(converted.incomePartner1,2);assert.equal(converted.incomePartner2,1);assert.equal(converted.bills[0].amount,0.5);assert.equal(converted.extraIncomes[0].amount,0.4);assert.equal(converted.categoryLimits.food,1.8);assert.equal(converted.goals[0].target,10);assert.equal(converted.goals[0].saved,2);assert.equal(converted.goals[0].externalContributions[0].amount,0.5);assert.equal(converted.goals[0].externalContributions[0].source,'Подарок');
+  assert.equal(converted.history[0].totalIncome,2);assert.equal(converted.history[0].baseIncome,1.6);assert.equal(converted.history[0].extraIncome,0.4);assert.equal(converted.history[0].bills[0].amount,0.5);assert.equal(converted.history[1].totalIncome,1);assert.equal(converted.history[1].unpaidBills,0.2);
+  assert.throws(()=>convert(original,'EUR',0));assert.throws(()=>convert(original,'EUR',1e12));assert.throws(()=>convert(original,'EUR',1e-12));
+  assert.ok(html.includes('id="currencyConvertBtn"'));assert.ok(html.includes('id="currencyRelabelBtn"'));assert.ok(html.includes('id="currencyCancelBtn"'));assert.ok(html.includes('isCurrentCurrencyChange(session)'));
+  const quote=vm.runInNewContext(between('    function parseCurrencyQuote(', '    async function loadCurrencyQuote(')+'\nparseCurrencyQuote');
+  const now=1700000000000, data={result:'success',base_code:'USD',time_last_update_unix:now/1000,rates:{UAH:40,EUR:0.8}};
+  assert.equal(quote(data,'UAH','EUR',now).rate,0.02);assert.throws(()=>quote(data,'UAH','EUR',now+4*86400000));assert.throws(()=>quote(data,'UAH','MDL',now));
 }
-
 // External contributions are independent from monthly income and expenses, and survive sanitization.
 {
   const goal={...linkedGoal,externalContributions:[{id:'external_1',amount:125.5,source:'Подарок',createdAt:1}]};
