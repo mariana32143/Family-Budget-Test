@@ -520,3 +520,24 @@ console.log('App validation passed');
   assert.equal(backed.goals[0].externalContributions[0].amount,125.5);
   assert.equal(goalTools.goalSavedAmount({...budget,bills:[],history:[]},goal),225.5);
 }
+
+// Receipts: source currency is independent of the budget currency, ambiguous symbols need review.
+assert.equal(parseReceiptText('АТБ\nСУМА 424,40 грн').currency,'UAH');
+assert.equal(parseReceiptText('СУМА 424,40 ₴').currency,'UAH');
+assert.equal(parseReceiptText('TOTAL € 1.234,56').amount,1234.56);
+assert.equal(parseReceiptText('TOTAL € 1.234,56').currency,'EUR');
+assert.equal(parseReceiptText('TOTAL USD 1,234.56').amount,1234.56);
+assert.equal(parseReceiptText('TOTAL USD 1,234.56').currency,'USD');
+assert.equal(parseReceiptText('TOTAL $ 10.00').currency,null);
+assert.equal(parseReceiptText('TOTAL 10.00 USD EUR').currency,null);
+assert.equal(parseReceiptText('ВСЬОГО 10,00').currencyEvidence,'inferred');
+assert.equal(parseReceiptText('TOTAL 10.00 PLN\nVAT EUR').currency,'PLN');
+assert.equal(parseReceiptText('TOTAL 10.00').currency,null);
+const receiptConversion=vm.runInNewContext(between('    function convertReceiptAmount(', '    function startReceiptFx(')+'\nconvertReceiptAmount');
+assert.equal(receiptConversion(1250,0.02),25);
+assert.equal(receiptConversion(10,1),10);
+assert.equal(receiptConversion(123.45,0.02),2.47);
+assert.throws(()=>receiptConversion(10,0));assert.throws(()=>receiptConversion(1e9,10));
+assert.ok(html.includes('id="receiptOriginalCurrency"'));assert.ok(html.includes('id="receiptLanguageSelect"'));
+assert.ok(html.includes('await loadCurrencyQuote(from,session.to)'));
+assert.ok(html.includes('receiptFxSession.ready'));
