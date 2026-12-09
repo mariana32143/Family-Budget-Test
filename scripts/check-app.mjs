@@ -530,7 +530,7 @@ assert.ok(html.includes('data-landing="true"'));
   assert.ok(html.includes("...purchasePhotoFields(bill)"));
   assert.ok(html.includes("data-history-photo"));
   assert.ok(!html.includes('tesseract.min.js'));
-  assert.ok(html.includes("await purchasePhotoOperation(session.scope,session.ref,'put',session.blob)"));
+  assert.ok(html.includes("await purchasePhotoOperation(session.scope,item.ref,'put',item.blob)"));
 }
 
 // The floating add-expense button fades only near the end of scrollable pages.
@@ -577,4 +577,30 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes("session.api.doc(session.ref,'purchasePhotos',ref)"));
   assert.ok(html.includes("await syncBudgetPhotos(true)"));
   assert.ok(html.includes("api.Bytes.fromUint8Array(bytes)"));
+}
+
+// Multiple photos preserve legacy references and survive archive, backup and conversion.
+{
+  const a='a'.repeat(48),b='b'.repeat(48),c='c'.repeat(48);
+  const helpers=vm.runInNewContext(financialFunctions+'\n({billPhotoRefs,purchasePhotoRefs,purchasePhotoFields,convertBudgetCurrency})');
+  assert.deepEqual(Array.from(helpers.billPhotoRefs({photoRef:a})),[a]);
+  assert.deepEqual(Array.from(helpers.billPhotoRefs({photoRef:a,photoRefs:[a,b,b,'bad',c]})),[a,b,c]);
+  const fields=helpers.purchasePhotoFields({photoRefs:[a,b,c]});
+  assert.equal(fields.photoRef,a);assert.deepEqual(Array.from(fields.photoRefs),[a,b,c]);
+  assert.equal(helpers.purchasePhotoFields({photoRefs:[b]}).photoRef,b);
+  assert.equal(helpers.billPhotoRefs({photoRefs:Array.from({length:12},(_,i)=>i.toString(16).repeat(48))}).length,10);
+  const budget={...sampleBudget,bills:[{...sampleBills[0],...fields}],history:[{monthKey:'2026-11',totalIncome:100,totalBills:10,paidBills:10,bills:[{title:'Old',amount:10,paid:true,...fields}]}]};
+  sandbox.multiPhotoBudget=budget;
+  const normalized=vm.runInContext("sanitizeSpace(multiPhotoBudget)",ctx);
+  assert.deepEqual(Array.from(normalized.bills[0].photoRefs),[a,b,c]);
+  assert.deepEqual(Array.from(normalized.history[0].bills[0].photoRefs),[a,b,c]);
+  const restored=vm.runInContext("buildRestoredBudgets(backupDocument([multiPhotoBudget]),()=> 'c'.repeat(64))[0]",ctx);
+  assert.deepEqual(Array.from(restored.bills[0].photoRefs),[a,b,c]);
+  assert.deepEqual(Array.from(helpers.convertBudgetCurrency(budget,'EUR',.5).bills[0].photoRefs),[a,b,c]);
+  assert.deepEqual(Array.from(helpers.purchasePhotoRefs(budget)),[a,b,c]);
+  assert.ok(html.includes('accept="image/*" multiple hidden'));
+  assert.ok(html.includes('session.items=session.items.filter(item=>item.ref!==ref)'));
+  assert.ok(html.includes("const {photoRef,photoRefs,...rest}=b"));
+  assert.ok(html.includes("viewSavedPurchasePhotos(photo.dataset.historyPhoto.split(','))"));
+  assert.ok(html.includes('const photoKeys=[\'photoRef\',\'photoRefs\']'));
 }

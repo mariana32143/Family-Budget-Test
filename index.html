@@ -306,6 +306,13 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     #purchasePhotoDialog:not([open]),#expenseForm [hidden] {display:none!important}
     #purchasePhotoDialog::backdrop {background:rgba(15,23,42,.75)}
     #purchasePhotoDialog img {background:#111827}
+    .purchase-photo-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .purchase-photo-tile {min-width:0;display:grid;gap:5px;align-content:start}
+    .purchase-photo-thumb {display:flex;align-items:center;justify-content:center;width:100%;height:124px;overflow:hidden;padding:4px}
+    .purchase-photo-thumb img {width:100%;height:100%;object-fit:contain;border-radius:8px}
+    .purchase-photo-tile .feature-button {min-width:0;overflow-wrap:anywhere}
+    #purchasePhotoDialog [hidden] {display:none!important}
+    @media(min-width:600px){.purchase-photo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
     #expenseForm button[type="submit"]:disabled { opacity:.45;cursor:not-allowed; }
     body[data-landing="true"] > header,body[data-landing="true"] > main,body[data-landing="true"] > nav,body[data-landing="true"] > #fabAddExpense {display:none!important}
@@ -338,7 +345,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <p id="welcomeStatus" class="feature-hint" role="status" aria-live="polite"></p>
       <p class="feature-hint">Можно начать без аккаунта. Локальные данные остаются в этом браузере.</p>
       <button id="welcomeShareBtn" type="button" class="feature-button">Поделиться приложением</button>
-      <p class="feature-hint">Версия 1.1.0</p>
+      <p class="feature-hint">Версия 1.1.1</p>
     </div>
   </section>
   <!-- Контейнер всплывающих уведомлений -->
@@ -843,7 +850,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.1.0.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.1.1.</p></div>
       <section class="feature-card">
         <h2 class="feature-title">Поделиться приложением</h2>
         <p class="feature-hint">Общая ссылка открывает приветственный экран, не содержит приглашения, ключа комнаты или финансовых данных.</p>
@@ -1223,16 +1230,15 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           <input type="date" id="expensePurchaseDateInput" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm">
         </div>
         <section class="feature-row">
-          <strong>📎 Фото покупки / чека</strong>
-          <p class="feature-hint">Необязательно. Для подключённого бюджета фото сохраняется в облаке после синхронизации, а локальная копия остаётся на устройстве. В JSON-копию сами изображения не входят.</p>
+          <strong>📎 Фото покупки / чека <span id="expensePhotoCount" class="feature-hint">0 / 10</span></strong>
+          <p class="feature-hint">До 10 фотографий на покупку. Снимайте длинный чек по частям или выберите несколько фото из галереи. Для подключённого бюджета фото отправляются в облако после синхронизации. В JSON-копию изображения не входят.</p>
           <div class="feature-grid">
-            <button type="button" id="expensePhotoCameraBtn" class="feature-button">📷 Сфотографировать</button>
-            <button type="button" id="expensePhotoGalleryBtn" class="feature-button">🖼 Из галереи</button>
+            <button type="button" id="expensePhotoCameraBtn" class="feature-button">📷 Добавить снимок</button>
+            <button type="button" id="expensePhotoGalleryBtn" class="feature-button">🖼 Добавить из галереи</button>
           </div>
           <input id="expensePhotoCameraInput" type="file" accept="image/*" capture="environment" hidden>
-          <input id="expensePhotoGalleryInput" type="file" accept="image/*" hidden>
-          <button id="expensePhotoPreviewBtn" type="button" class="feature-button" hidden><img id="expensePhotoPreview" alt="Фото покупки" style="display:block;max-height:200px;max-width:100%;margin:auto;border-radius:12px;object-fit:contain"></button>
-          <button id="expensePhotoRemoveBtn" type="button" class="feature-button" hidden>Удалить фото</button>
+          <input id="expensePhotoGalleryInput" type="file" accept="image/*" multiple hidden>
+          <div id="expensePhotoGrid" class="purchase-photo-grid" aria-label="Прикреплённые фото"></div>
           <p id="expensePhotoStatus" class="feature-hint" role="status" aria-live="polite"></p>
         </section>
         <label class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200/80 cursor-pointer">
@@ -1250,7 +1256,9 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
   <dialog id="purchasePhotoDialog" class="feature-card" aria-labelledby="purchasePhotoTitle" style="position:fixed;inset:0;margin:auto;width:min(95vw,680px);max-height:95vh;overflow:auto;color:inherit">
     <div class="feature-between"><h2 id="purchasePhotoTitle" class="feature-title">Фото покупки</h2><button id="closePurchasePhotoBtn" type="button" class="feature-button">✕</button></div>
     <img id="purchasePhotoFull" alt="Прикреплённая фотография" style="width:100%;max-height:72vh;object-fit:contain;border-radius:12px">
-    <a id="downloadPurchasePhoto" class="feature-button" download="purchase-photo.jpg">Скачать фото</a>
+    <p id="purchaseViewerStatus" class="feature-hint" role="status" aria-live="polite"></p>
+    <div class="feature-between"><button id="previousPurchasePhotoBtn" type="button" class="feature-button" aria-label="Предыдущее фото">←</button><strong id="purchaseViewerCount">1 / 1</strong><button id="nextPurchasePhotoBtn" type="button" class="feature-button" aria-label="Следующее фото">→</button></div>
+    <a id="downloadPurchasePhoto" class="feature-button" download="purchase-photo.jpg" hidden>Скачать фото</a>
   </dialog>
 
   <!-- ШТОРКА 3: ДОБАВЛЕНИЕ ДОПОЛНИТЕЛЬНОГО ДОХОДА -->
@@ -1414,7 +1422,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v39';
+    const CACHE_VERSION = 'budget-preview-pwa-v40';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1735,7 +1743,12 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       }
       function mergeRecord(b,l,r){
         const result=Object.create(null);
+        const photoKeys=['photoRef','photoRefs'];
+        const photoGroup=record=>Object.fromEntries(photoKeys.filter(k=>record?.[k]!==undefined).map(k=>[k,record[k]]));
+        const photos=choose(photoGroup(b),photoGroup(l),photoGroup(r));
+        Object.assign(result,photos);
         for(const k of new Set([...Object.keys(b||{}),...Object.keys(l||{}),...Object.keys(r||{})])){
+          if(photoKeys.includes(k))continue;
           const value=choose(b?.[k],l?.[k],r?.[k]);
           if(value!==undefined)result[k]=value;
         }
@@ -1940,9 +1953,17 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     }
 
     function validPurchasePhotoRef(value){return typeof value==='string'&&/^[a-f0-9]{48}$/.test(value)?value:'';}
-    function purchasePhotoFields(bill){const photoRef=validPurchasePhotoRef(bill?.photoRef);return photoRef?{photoRef}:{};}
+    function billPhotoRefs(bill){
+      const refs=Array.isArray(bill?.photoRefs)?[...new Set(bill.photoRefs.map(validPurchasePhotoRef).filter(Boolean))].slice(0,10):[];
+      if(!refs.length){const legacy=validPurchasePhotoRef(bill?.photoRef);if(legacy)refs.push(legacy);}
+      return refs;
+    }
+    function purchasePhotoFields(bill){
+      const refs=billPhotoRefs(bill);
+      return refs.length>1?{photoRef:refs[0],photoRefs:refs}:refs.length?{photoRef:refs[0]}:{};
+    }
     function purchasePhotoRefs(budget){
-      return [...new Set([...(budget?.bills||[]),...(budget?.history||[]).flatMap(e=>e.bills||[])].map(b=>validPurchasePhotoRef(b.photoRef)).filter(Boolean))];
+      return [...new Set([...(budget?.bills||[]),...(budget?.history||[]).flatMap(e=>e.bills||[])].flatMap(billPhotoRefs))];
     }
     function isGoalCategory(value) { return typeof value==='string' && /^saving:[A-Za-z0-9_-]{1,80}$/.test(value); }
     function goalCategory(id) { return 'saving:'+id; }
@@ -2228,7 +2249,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       archiveCurrentMonth();
       state.monthKey = targetKey;
       state.dismissedMonthBannerKey = targetKey;
-      state.bills = state.bills.filter(b => !b.oneTime).map(b => {const {photoRef,...rest}=b;return {...rest,paid:false};});
+      state.bills = state.bills.filter(b => !b.oneTime).map(b => {const {photoRef,photoRefs,...rest}=b;return {...rest,paid:false};});
 
       if (resetExtra) {
         state.extraIncomes = [];
@@ -2277,7 +2298,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
               <span class="text-base leading-none">${cat.icon}</span>
               <span class="text-sm font-bold text-slate-900 truncate ${bill.paid ? 'paid-title' : ''}">${escapeHtml(bill.title)}</span>
             </div>
-            ${validPurchasePhotoRef(bill.photoRef)?`<button type="button" data-action="view-photo" data-id="${escapeHtml(bill.id)}" class="text-xs font-bold text-indigo-700">📎 Фото</button>`:''}
+            ${billPhotoRefs(bill).length?`<button type="button" data-action="view-photo" data-id="${escapeHtml(bill.id)}" class="text-xs font-bold text-indigo-700">📎 Фото (${billPhotoRefs(bill).length})</button>`:''}
             ${!compact ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(cat.label)}${bill.oneTime ? ' · Разовый' : ''}${bill.purchaseDate ? ' · ' + escapeHtml(bill.purchaseDate) : ''}</div>` : ''}
           </div>
 
@@ -2646,7 +2667,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       const isBill = kind === 'bill';
       const row = document.createElement('div');
       row.className = 'archive-edit-row';
-      if(isBill&&validPurchasePhotoRef(item.photoRef))row.dataset.photoRef=item.photoRef;
+      if(isBill)row.dataset.photoRefs=billPhotoRefs(item).join(',');
       const categories = isBill ? expenseCategories(state) : EXTRA_INCOME_CATEGORIES;
       const defaultCategory = isBill ? 'other' : 'other_income';
       row.innerHTML = `
@@ -2669,7 +2690,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         const field = name => row.querySelector('[data-field="' + name + '"]');
         return {
           title: field('title').value.trim(), amount: normalizeMoney(field('amount').value), category: field('category').value,
-          ...(isBill ? { paid: field('paid').checked, oneTime: isGoalCategory(field('category').value)||field('oneTime').checked, purchaseDate: validPurchaseDate(field('purchaseDate').value),...purchasePhotoFields({photoRef:row.dataset.photoRef}) } : {})
+          ...(isBill ? { paid: field('paid').checked, oneTime: isGoalCategory(field('category').value)||field('oneTime').checked, purchaseDate: validPurchaseDate(field('purchaseDate').value),...purchasePhotoFields({photoRefs:(row.dataset.photoRefs||'').split(',')}) } : {})
         };
       });
     }
@@ -2800,7 +2821,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
               <details class="text-xs">
                 <summary class="cursor-pointer font-bold text-indigo-700">Показать счета (${entry.bills.length})</summary>
                 <div class="pt-2 space-y-1.5">
-                  ${entry.bills.map(bill => `<div class="flex items-center justify-between gap-2"><span class="truncate text-slate-600">${bill.paid ? '✓ ' : '○ '}${escapeHtml(bill.title)}${bill.oneTime ? ' · Разовый' : ''}</span>${validPurchasePhotoRef(bill.photoRef)?`<button type="button" class="feature-button" data-history-photo="${bill.photoRef}">📎 Фото</button>`:''}<span class="shrink-0 font-bold text-slate-800">${formatMoney(bill.amount)}</span></div>`).join('')}
+                  ${entry.bills.map(bill => `<div class="flex items-center justify-between gap-2"><span class="truncate text-slate-600">${bill.paid ? '✓ ' : '○ '}${escapeHtml(bill.title)}${bill.oneTime ? ' · Разовый' : ''}</span>${billPhotoRefs(bill).length?`<button type="button" class="feature-button" data-history-photo="${billPhotoRefs(bill).join(',')}">📎 Фото (${billPhotoRefs(bill).length})</button>`:''}<span class="shrink-0 font-bold text-slate-800">${formatMoney(bill.amount)}</span></div>`).join('')}
                 </div>
               </details>` : ''}
           </article>`;
@@ -3392,7 +3413,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === value ? value : '';
     }
 
-    let purchasePhotoDbPromise=null,expensePhotoSession=null,expensePreviewUrl='',purchaseViewerUrl='',purchaseViewerGeneration=0;
+    let purchasePhotoDbPromise=null,expensePhotoSession=null,expensePreviewUrls=[],purchaseViewerUrl='',purchaseViewerGeneration=0,purchaseViewerSession=null;
     function purchasePhotoScope(){return JSON.stringify([budgetStorageKey(SPACES_STORE_KEY),state.id]);}
     function purchasePhotoKey(scope,ref){return JSON.stringify([scope,ref]);}
     function openPurchasePhotoDb(){
@@ -3539,20 +3560,35 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       queueMicrotask(()=>{session.photoScheduled=false;if(activeCloudSession(session)&&!pendingLocalSync)syncBudgetPhotos();});
     }
     function clearExpensePreview(){
-      if(expensePreviewUrl)URL.revokeObjectURL(expensePreviewUrl);
-      expensePreviewUrl='';document.getElementById('expensePhotoPreview').removeAttribute('src');
-      document.getElementById('expensePhotoPreviewBtn').hidden=true;
+      for(const url of expensePreviewUrls)URL.revokeObjectURL(url);
+      expensePreviewUrls=[];
+      document.getElementById('expensePhotoGrid').replaceChildren();
     }
-    function setExpensePhotoPreview(blob){
+    function renderExpensePhotos(session){
+      if(!expensePhotoCurrent(session))return;
       clearExpensePreview();
-      if(!blob)return;
-      expensePreviewUrl=URL.createObjectURL(blob);
-      document.getElementById('expensePhotoPreview').src=expensePreviewUrl;
-      document.getElementById('expensePhotoPreviewBtn').hidden=false;
+      const grid=document.getElementById('expensePhotoGrid');
+      document.getElementById('expensePhotoCount').textContent=session.items.length+' / 10';
+      for(const [index,item] of session.items.entries()){
+        const tile=document.createElement('div');tile.className='purchase-photo-tile';
+        const preview=document.createElement('button');preview.type='button';preview.className='feature-button purchase-photo-thumb';preview.setAttribute('aria-label','Открыть фото '+(index+1));
+        if(item.blob){
+          const url=URL.createObjectURL(item.blob);expensePreviewUrls.push(url);
+          const img=document.createElement('img');img.src=url;img.alt='Фото '+(index+1);preview.appendChild(img);
+        }else preview.textContent=item.loading?'Загрузка…':'Фото '+(index+1)+' · открыть';
+        preview.onclick=()=>openPurchaseGallery(session.items,index,session.scope);
+        const remove=document.createElement('button');remove.type='button';remove.className='feature-button';remove.textContent='Удалить фото '+(index+1);remove.disabled=session.loading||session.saving;remove.onclick=()=>removeExpensePhoto(item.ref);
+        tile.append(preview,remove);grid.appendChild(tile);
+      }
+      const full=session.items.length>=10||session.loading||session.saving;
+      document.getElementById('expensePhotoCameraBtn').disabled=full;
+      document.getElementById('expensePhotoGalleryBtn').disabled=full;
     }
     function resetExpensePhoto(){
       expensePhotoSession=null;clearExpensePreview();
-      document.getElementById('expensePhotoRemoveBtn').hidden=true;
+      document.getElementById('expensePhotoCount').textContent='0 / 10';
+      document.getElementById('expensePhotoCameraBtn').disabled=false;
+      document.getElementById('expensePhotoGalleryBtn').disabled=false;
       document.getElementById('expensePhotoStatus').textContent='';
       document.querySelector('#expenseForm button[type="submit"]').disabled=false;
     }
@@ -3561,65 +3597,93 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     }
     async function startExpensePhoto(bill){
       resetExpensePhoto();
-      const session={scope:purchasePhotoScope(),month:state.monthKey,currency:normalizeCurrency(state.currency),billId:bill?.id||'',original:bill?JSON.stringify(bill):null,ref:validPurchasePhotoRef(bill?.photoRef),blob:null,changed:false,loading:false,saving:false,generation:0};
+      const session={scope:purchasePhotoScope(),month:state.monthKey,currency:normalizeCurrency(state.currency),billId:bill?.id||'',original:bill?JSON.stringify(bill):null,items:billPhotoRefs(bill).map(ref=>({ref,blob:null,isNew:false,loading:true})),loading:false,saving:false};
       expensePhotoSession=session;
-      if(!session.ref)return;
-      document.getElementById('expensePhotoRemoveBtn').hidden=false;
-      try{
-        const blob=await readPurchasePhoto(session.scope,session.ref);
-        if(!expensePhotoCurrent(session)||session.changed||session.loading)return;
-        session.blob=blob||null;setExpensePhotoPreview(blob);
-        document.getElementById('expensePhotoStatus').textContent=blob?'Фото доступно.':'Фото пока недоступно. Проверьте интернет или сохраните его с исходного устройства.';
-      }catch(_){if(expensePhotoCurrent(session)&&!session.changed)document.getElementById('expensePhotoStatus').textContent='Не удалось открыть фото. Проверьте облачное подключение и правила Firestore.';}
+      renderExpensePhotos(session);
+      // Existing photos load individually. Unavailable pictures retain their reference.
+      for(const item of [...session.items]){
+        if(!expensePhotoCurrent(session))return;
+        try{item.blob=await readPurchasePhoto(session.scope,item.ref);}catch(_){}
+        item.loading=false;
+        if(expensePhotoCurrent(session)&&session.items.includes(item))renderExpensePhotos(session);
+      }
     }
-    async function attachExpensePhoto(file){
-      const session=expensePhotoSession;if(!file||!expensePhotoCurrent(session)||session.saving)return;
-      const generation=++session.generation;
-      session.loading=true;
+    async function attachExpensePhotos(files){
+      const session=expensePhotoSession;if(!files.length||!expensePhotoCurrent(session)||session.loading||session.saving)return;
+      const available=10-session.items.length;
+      if(available<=0){showToast('Можно прикрепить до 10 фото к расходу.','info');return;}
+      const selected=files.slice(0,available);
+      session.loading=true;renderExpensePhotos(session);
       const status=document.getElementById('expensePhotoStatus'),save=document.querySelector('#expenseForm button[type="submit"]');
       save.disabled=true;status.textContent='Подготавливаем фото…';
+      let added=0,failed=0;
       try{
-        const blob=await preparePurchasePhoto(file);
-        if(!expensePhotoCurrent(session)||generation!==session.generation)return;
-        session.blob=blob;session.ref=createSecureRoomCode().slice(0,48);session.changed=true;
-        setExpensePhotoPreview(blob);document.getElementById('expensePhotoRemoveBtn').hidden=false;
-        status.textContent='Фото будет сохранено на устройстве и отправлено в облако после синхронизации подключённого бюджета.';
-      }catch(_){if(expensePhotoCurrent(session)&&generation===session.generation)status.textContent='Не удалось открыть фото. Попробуйте JPG, PNG или снимок до 25 МБ.';}
-      finally{if(expensePhotoCurrent(session)&&generation===session.generation){session.loading=false;save.disabled=false;}}
+        for(const file of selected){
+          if(!expensePhotoCurrent(session))return;
+          try{
+            const blob=await preparePurchasePhoto(file);
+            if(!expensePhotoCurrent(session))return;
+            session.items.push({ref:createSecureRoomCode().slice(0,48),blob,isNew:true,loading:false});
+            added++;renderExpensePhotos(session);
+          }catch(_){failed++;}
+        }
+        if(expensePhotoCurrent(session))status.textContent='Добавлено: '+added+'.'+(failed?' Не удалось обработать: '+failed+'.':'')+(files.length>available?' Достигнут лимит 10 фото.':'')+' Сохраните расход, чтобы отправить фото подключённого бюджета в облако.';
+      }finally{if(expensePhotoCurrent(session)){session.loading=false;save.disabled=false;renderExpensePhotos(session);}}
     }
-    function removeExpensePhoto(){
-      const session=expensePhotoSession;if(!expensePhotoCurrent(session)||session.saving)return;
-      session.generation++;session.loading=false;session.ref='';session.blob=null;session.changed=true;
-      setExpensePhotoPreview(null);document.getElementById('expensePhotoRemoveBtn').hidden=true;
-      document.querySelector('#expenseForm button[type="submit"]').disabled=false;
-      document.getElementById('expensePhotoStatus').textContent='Фото будет удалено из расхода после сохранения.';
+    function removeExpensePhoto(ref){
+      const session=expensePhotoSession;if(!expensePhotoCurrent(session)||session.loading||session.saving)return;
+      session.items=session.items.filter(item=>item.ref!==ref);
+      renderExpensePhotos(session);
+      document.getElementById('expensePhotoStatus').textContent='Фото будет отсоединено от расхода после сохранения.';
+    }
+    function clearPurchaseViewerImage(){
+      if(purchaseViewerUrl)URL.revokeObjectURL(purchaseViewerUrl);purchaseViewerUrl='';
+      const image=document.getElementById('purchasePhotoFull'),download=document.getElementById('downloadPurchasePhoto');
+      image.removeAttribute('src');image.hidden=true;download.removeAttribute('href');download.hidden=true;
     }
     function closePurchasePhoto(){
-      purchaseViewerGeneration++;
+      purchaseViewerGeneration++;purchaseViewerSession=null;
       const dialog=document.getElementById('purchasePhotoDialog');if(dialog.open)dialog.close();
-      if(purchaseViewerUrl)URL.revokeObjectURL(purchaseViewerUrl);purchaseViewerUrl='';
-      document.getElementById('purchasePhotoFull').removeAttribute('src');document.getElementById('downloadPurchasePhoto').removeAttribute('href');
+      clearPurchaseViewerImage();
     }
-    function showPurchasePhotoBlob(blob){
-      if(!blob)return;
-      closePurchasePhoto();purchaseViewerUrl=URL.createObjectURL(blob);
-      document.getElementById('purchasePhotoFull').src=purchaseViewerUrl;
-      document.getElementById('downloadPurchasePhoto').href=purchaseViewerUrl;
+    function openPurchaseGallery(items,index=0,scope=purchasePhotoScope()){
+      if(!items?.length||scope!==purchasePhotoScope())return;
+      closePurchasePhoto();
+      purchaseViewerSession={items:[...items],index:Math.max(0,Math.min(items.length-1,index)),scope};
       document.getElementById('purchasePhotoDialog').showModal();
+      renderPurchaseGalleryPhoto();
     }
-    async function viewSavedPurchasePhoto(ref){
-      if(!validPurchasePhotoRef(ref))return;
-      const scope=purchasePhotoScope(),generation=++purchaseViewerGeneration;
+    async function renderPurchaseGalleryPhoto(){
+      const session=purchaseViewerSession;if(!session)return;
+      const generation=++purchaseViewerGeneration,item=session.items[session.index];
+      const status=document.getElementById('purchaseViewerStatus');
+      clearPurchaseViewerImage();
+      document.getElementById('purchaseViewerCount').textContent=(session.index+1)+' / '+session.items.length;
+      document.getElementById('previousPurchasePhotoBtn').disabled=session.index===0;
+      document.getElementById('nextPurchasePhotoBtn').disabled=session.index===session.items.length-1;
+      status.textContent='Загрузка фото…';
       try{
-        const blob=await readPurchasePhoto(scope,ref);
-        if(scope!==purchasePhotoScope()||generation!==purchaseViewerGeneration)return;
-        if(!blob){showToast('Фото пока недоступно. Проверьте интернет или сохраните с исходного устройства.','info');return;}
-        showPurchasePhotoBlob(blob);
-      }catch(_){showToast('Не удалось открыть фото.','error');}
+        const blob=item.blob||await readPurchasePhoto(session.scope,item.ref);
+        if(purchaseViewerSession!==session||generation!==purchaseViewerGeneration||session.scope!==purchasePhotoScope())return;
+        if(!blob){status.textContent='Фото пока недоступно. Проверьте интернет или сохраните с исходного устройства.';return;}
+        purchaseViewerUrl=URL.createObjectURL(blob);
+        const image=document.getElementById('purchasePhotoFull'),download=document.getElementById('downloadPurchasePhoto');
+        image.src=purchaseViewerUrl;image.hidden=false;download.href=purchaseViewerUrl;download.download='purchase-photo-'+(session.index+1)+'.jpg';download.hidden=false;status.textContent='';
+      }catch(_){if(purchaseViewerSession===session&&generation===purchaseViewerGeneration)status.textContent='Не удалось открыть фото. Попробуйте снова.';}
+    }
+    function movePurchaseGallery(delta){
+      const session=purchaseViewerSession;if(!session)return;
+      const next=session.index+delta;if(next<0||next>=session.items.length)return;
+      session.index=next;renderPurchaseGalleryPhoto();
+    }
+    function viewSavedPurchasePhotos(refs){
+      const items=refs.filter(ref=>validPurchasePhotoRef(ref)&&purchasePhotoRefs(state).includes(ref)).map(ref=>({ref}));
+      openPurchaseGallery(items);
     }
     function discardUnreferencedPhoto(scope,ref){
-      if(!validPurchasePhotoRef(ref)||scope!==purchasePhotoScope())return;
-      if([...(state.bills||[]),...(state.history||[]).flatMap(e=>e.bills||[])].some(b=>b.photoRef===ref))return;
+      if(!validPurchasePhotoRef(ref)||scope!==purchasePhotoScope()||purchasePhotoRefs(state).includes(ref))return;
+      // Keep the local copy for recovery while a cloud revision is still pending.
+      if(cloudSettings)return;
       purchasePhotoOperation(scope,ref,'delete').catch(()=>{});
     }
     function openExpenseModal(billId = null) {
@@ -4512,9 +4576,10 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       const cameraInput=document.getElementById('expensePhotoCameraInput'),galleryInput=document.getElementById('expensePhotoGalleryInput');
       document.getElementById('expensePhotoCameraBtn').addEventListener('click',()=>cameraInput.click());
       document.getElementById('expensePhotoGalleryBtn').addEventListener('click',()=>galleryInput.click());
-      for(const input of [cameraInput,galleryInput])input.addEventListener('change',()=>{const file=input.files?.[0];input.value='';attachExpensePhoto(file);});
-      document.getElementById('expensePhotoRemoveBtn').addEventListener('click',removeExpensePhoto);
-      document.getElementById('expensePhotoPreviewBtn').addEventListener('click',()=>{if(expensePhotoCurrent(expensePhotoSession))showPurchasePhotoBlob(expensePhotoSession.blob);});
+      for(const input of [cameraInput,galleryInput])input.addEventListener('change',()=>{const files=Array.from(input.files||[]);input.value='';attachExpensePhotos(files);});
+      document.getElementById('previousPurchasePhotoBtn').addEventListener('click',()=>movePurchaseGallery(-1));
+      document.getElementById('nextPurchasePhotoBtn').addEventListener('click',()=>movePurchaseGallery(1));
+      document.getElementById('purchasePhotoDialog').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();movePurchaseGallery(e.key==='ArrowLeft'?-1:1);}});
       document.getElementById('closePurchasePhotoBtn').addEventListener('click',closePurchasePhoto);
       document.getElementById('purchasePhotoDialog').addEventListener('cancel',e=>{e.preventDefault();closePurchasePhoto();});
       document.getElementById('expenseCategorySelect').addEventListener('change',e=>{if(isGoalCategory(e.target.value))document.getElementById('expenseOneTimeCheckbox').checked=true;});
@@ -4550,14 +4615,17 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           if(!expensePhotoCurrent(session)||session.loading||session.saving||session.billId!==editId){showToast('Бюджет или форма изменились. Откройте расход заново.','error');return;}
           const original=editId?state.bills.find(b=>b.id===editId):null;
           if(editId&&(!original||JSON.stringify(original)!==session.original)){showToast('Расход изменился на другом устройстве. Откройте его заново.','error');return;}
-          const oldRef=validPurchasePhotoRef(original?.photoRef);
+          const oldRefs=billPhotoRefs(original);
           session.saving=true;
           document.querySelector('#expenseForm button[type="submit"]').disabled=true;
           try{
-            if(session.changed&&session.ref&&session.blob)await purchasePhotoOperation(session.scope,session.ref,'put',session.blob);
+            for(const item of session.items){
+              if(!expensePhotoCurrent(session))throw Error('EXPENSE_CHANGED');
+              if(item.isNew){if(!item.blob)throw Error('MISSING_PHOTO');await purchasePhotoOperation(session.scope,item.ref,'put',item.blob);}
+            }
             if(!expensePhotoCurrent(session)||editId&&JSON.stringify(state.bills.find(b=>b.id===editId))!==session.original)throw Error('EXPENSE_CHANGED');
-            const {photoRef:ignored,...base}=original||{};
-            const bill={...base,id:editId||'bill_'+Date.now()+'_'+createSecureRoomCode().slice(0,8),title,amount,category,paid,oneTime,purchaseDate,...purchasePhotoFields({photoRef:session.ref})};
+            const {photoRef:ignored,photoRefs:ignoredRefs,...base}=original||{};
+            const bill={...base,id:editId||'bill_'+Date.now()+'_'+createSecureRoomCode().slice(0,8),title,amount,category,paid,oneTime,purchaseDate,...purchasePhotoFields({photoRefs:session.items.map(item=>item.ref)})};
             const bills=editId?state.bills.map(b=>b.id===editId?bill:b):[bill,...state.bills];
             const next={...state,bills};
             const spaces=spacesStore.spaces.map(b=>b.id===state.id?next:b);
@@ -4566,7 +4634,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
             state=next;
             closeSheet(expenseSheet);resetExpensePhoto();
             commitStateChange('расход');
-            if(oldRef&&oldRef!==session.ref)discardUnreferencedPhoto(session.scope,oldRef);
+            for(const ref of oldRefs)if(!session.items.some(item=>item.ref===ref))discardUnreferencedPhoto(session.scope,ref);
             showToast(editId?'Расход обновлён':'Расход добавлен','success');haptic(15);
           }finally{if(expensePhotoCurrent(session)){session.saving=false;document.querySelector('#expenseForm button[type="submit"]').disabled=false;}}
         } catch (err) {
@@ -4587,14 +4655,14 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           commitStateChange('отметка оплаты');
           haptic(14);
         } else if (action === 'view-photo') {
-          viewSavedPurchasePhoto(state.bills.find(b=>b.id===id)?.photoRef);
+          viewSavedPurchasePhotos(billPhotoRefs(state.bills.find(b=>b.id===id)));
         } else if (action === 'edit-bill') {
           openExpenseModal(id);
         } else if (action === 'delete-bill') {
-          const ref=state.bills.find(b=>b.id===id)?.photoRef,scope=purchasePhotoScope();
+          const refs=billPhotoRefs(state.bills.find(b=>b.id===id)),scope=purchasePhotoScope();
           state.bills = state.bills.filter(b => b.id !== id);
           commitStateChange('удаление расхода');
-          discardUnreferencedPhoto(scope,ref);
+          for(const ref of refs)discardUnreferencedPhoto(scope,ref);
           showToast('Расход удалён', 'info');
         }
       }
@@ -4732,7 +4800,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 
       document.getElementById('historyExportCsvBtn').addEventListener('click', exportBudgetCsv);
       document.getElementById('historyList').addEventListener('click', e => {
-        const photo=e.target.closest('[data-history-photo]');if(photo){viewSavedPurchasePhoto(photo.dataset.historyPhoto);return;}
+        const photo=e.target.closest('[data-history-photo]');if(photo){viewSavedPurchasePhotos(photo.dataset.historyPhoto.split(','));return;}
         const button = e.target.closest('[data-edit-archive]');
         if (button) openArchiveEditor(button.dataset.editArchive);
       });
