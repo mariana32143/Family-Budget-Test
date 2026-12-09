@@ -299,7 +299,7 @@ for(const url of ['http://localhost:8000/#pair='+encodedInvite,'https://example.
 }
 assert.throws(()=>decodeInvite('https://example.com/'));
 assert.ok(html.includes('getUserMedia'));
-assert.ok(html.includes('worker.recognize(image)'));
+assert.ok(html.includes('worker.recognize(input)'));
 assert.ok(html.includes('joinBudgetLinkBtn'));
 
 
