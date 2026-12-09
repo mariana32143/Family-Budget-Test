@@ -559,3 +559,15 @@ assert.equal(choosePass([pass('АТБ\nСУМА 100,00'),pass('ДО СПЛАТИ
 assert.equal(choosePass([pass('СУМА 100,00'),pass('СУМА 200,00')]).amount,null);
 assert.equal(choosePass([pass('АТБ\nПДВ 20,00'),pass('ВСЬОГО 120,00')]).category,'food');
 assert.ok(html.includes("await runPass(await receiptEnhancedImage(image),'11')"));
+
+// Public welcome link is independent of the active budget and strips invitation data.
+const welcomeUtils=vm.runInNewContext(between('    function publicAppUrl(', '    function renderWelcomeActions(')+'\n({publicAppUrl,shouldOpenWelcome})',{URL});
+assert.equal(welcomeUtils.publicAppUrl('https://example.com/Family-Budget-Test/?pair=SECRET#pair=PRIVATE'),'https://example.com/Family-Budget-Test/#welcome');
+assert.equal(welcomeUtils.shouldOpenWelcome('https://example.com/app/',false,false),true);
+assert.equal(welcomeUtils.shouldOpenWelcome('https://example.com/app/',true,false),false);
+assert.equal(welcomeUtils.shouldOpenWelcome('https://example.com/app/#welcome',true,false),true);
+assert.equal(welcomeUtils.shouldOpenWelcome('https://example.com/app/#cloud',false,true),false);
+assert.ok(html.includes('temporaryWelcomeBudgets.add(initial)'));
+assert.ok(html.includes('if(temporaryWelcomeBudgets.has(state))return;'));
+assert.ok(html.includes('id="sharePublicAppBtn"'));
+assert.ok(html.includes('data-landing="true"'));
