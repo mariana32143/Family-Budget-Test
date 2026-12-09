@@ -789,13 +789,13 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     <section id="tab-goals" class="hidden space-y-4">
       <section class="feature-card">
         <div class="feature-between"><h2 class="feature-title">🎯 Финансовые цели</h2><button type="button" id="newSavingsGoalBtn" class="feature-button">+ Цель</button></div>
-        <p class="feature-hint">Цели появляются в категориях расходов. Оплаченный взнос уменьшает свободный остаток и увеличивает накопления один раз. Начальные накопления не списываются повторно.</p>
+        <p class="feature-hint">Пополняйте цели из бюджета или внешними деньгами (подарок, личные накопления). Внешние взносы не увеличивают доход и не уменьшают свободный остаток. Все суммы указаны в валюте бюджета.</p>
         <div id="savingsGoalList" class="space-y-2"></div>
       </section>
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.1.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.2.</p></div>
       <section class="feature-card space-y-3" id="googleAccountCard">
         <div class="flex items-center gap-3">
           <div class="w-14 h-14 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center text-2xl font-bold shrink-0" id="googleAccountAvatar">👤</div>
@@ -1329,7 +1329,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v30';
+    const CACHE_VERSION = 'budget-preview-pwa-v31';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1860,7 +1860,17 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     function goalTrackedCents(budget,goalId) {
       return goalPaidCents(budget.bills,goalId)+(budget.history||[]).filter(e=>e.monthKey!==budget.monthKey).reduce((sum,e)=>sum+goalPaidCents(e.bills,goalId),0);
     }
-    function goalSavedAmount(budget,goal) { return (moneyCents(goal.saved)+goalTrackedCents(budget,goal.id))/100; }
+    function externalGoalCents(goal) {
+      return (goal.externalContributions||[]).reduce((sum,item)=>sum+moneyCents(item.amount),0);
+    }
+    function normalizeExternalContributions(raw) {
+      if(!Array.isArray(raw))return [];
+      const seen=new Set();
+      return raw.filter(item=>item&&typeof item==='object'&&typeof item.id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(item.id)&&moneyCents(item.amount)>0)
+        .filter(item=>{if(seen.has(item.id))return false;seen.add(item.id);return true;})
+        .slice(0,100).map(item=>({id:item.id,amount:normalizeMoney(item.amount),source:String(item.source||'Другое поступление').trim().slice(0,80)||'Другое поступление',createdAt:Number.isFinite(item.createdAt)&&item.createdAt>0&&item.createdAt<=8640000000000000?item.createdAt:0}));
+    }
+    function goalSavedAmount(budget,goal) { return (moneyCents(goal.saved)+goalTrackedCents(budget,goal.id)+externalGoalCents(goal))/100; }
     function preserveExpiredGoalSavings(goals,expired) {
       return (goals||[]).map(g=>({...g,saved:(moneyCents(g.saved)+(expired||[]).reduce((sum,e)=>sum+goalPaidCents(e.bills,g.id),0))/100}));
     }
@@ -2365,7 +2375,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       return Object.fromEntries(CATEGORIES.map(c=>[c.id,c.id==='other_habits'?Math.min(1e9,(moneyCents(raw?.other_habits)+moneyCents(raw?.vaping))/100):normalizeMoney(raw?.[c.id])]).filter(([,v])=>v>0));
     }
     function normalizeGoals(raw) {
-      return Array.isArray(raw) ? raw.filter(g=>g&&typeof g==='object'&&moneyCents(g.target)>0).slice(0,50).map((g,i)=>({id:String(g.id||'goal_'+i),title:String(g.title||'Цель').trim().slice(0,80)||'Цель',target:normalizeMoney(g.target),saved:normalizeMoney(g.saved)})) : [];
+      return Array.isArray(raw) ? raw.filter(g=>g&&typeof g==='object'&&moneyCents(g.target)>0).slice(0,50).map((g,i)=>({id:String(g.id||'goal_'+i),title:String(g.title||'Цель').trim().slice(0,80)||'Цель',target:normalizeMoney(g.target),saved:normalizeMoney(g.saved),...(Array.isArray(g.externalContributions)?{externalContributions:normalizeExternalContributions(g.externalContributions)}:{})})) : [];
     }
     function categoryLimitStats(budget, category) {
       const limit = normalizeMoney(budget.categoryLimits?.[category]);
@@ -2392,7 +2402,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         return `<div class="feature-row"><div class="feature-between"><strong>${escapeHtml(g.title)}</strong><button type="button" class="feature-button" data-goal-edit="${escapeHtml(g.id)}">Изменить</button></div>
         <div class="feature-between feature-hint"><span>${formatMoney(saved)} / ${formatMoney(g.target)}</span><strong>${Math.floor(pct)}%</strong></div>
         <div class="feature-track"><div class="feature-fill paid" style="width:${pct}%"></div></div>
-        <button type="button" class="feature-button" data-goal-add="${escapeHtml(g.id)}">+ Пополнить</button></div>`;
+        <div class="feature-grid"><button type="button" class="feature-button" data-goal-add="${escapeHtml(g.id)}">+ Из бюджета</button><button type="button" class="feature-button primary" data-goal-external="${escapeHtml(g.id)}">+ Внешние деньги</button></div>
+        ${(g.externalContributions||[]).length?'<div class="feature-row"><div class="feature-between feature-hint"><strong>Внешние пополнения</strong><strong>+'+formatMoney(externalGoalCents(g)/100)+'</strong></div>'+g.externalContributions.map(item=>'<div class="feature-between"><span class="feature-hint">'+escapeHtml(item.source)+(item.createdAt?' · '+new Date(item.createdAt).toLocaleDateString('ru-RU'):'')+'</span><div class="flex items-center gap-2"><strong class="feature-positive">+'+formatMoney(item.amount)+'</strong><button type="button" class="feature-button" data-goal-external-delete="'+escapeHtml(g.id)+'" data-contribution-id="'+escapeHtml(item.id)+'" aria-label="Удалить внешнее пополнение">✕</button></div></div>').join('')+'</div>':''}</div>`;
       }).join(''):'<p class="feature-hint">Добавьте цель и отслеживайте накопления.</p>';
     }
 
@@ -3559,20 +3570,43 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(title===null)return;
       if(!title.trim()){
         if(existing&&[...(state.bills||[]),...(state.history||[]).flatMap(e=>e.bills||[])].some(b=>b.category===goalCategory(id))){showToast('Цель связана с расходами. Сначала измените их категории или оставьте цель в списке.','info');return;}
-        if(existing&&confirm('Удалить цель «'+existing.title+'»?')){state.goals=state.goals.filter(g=>g.id!==id);commitStateChange('удаление цели');}
+        if(existing&&confirm('Удалить цель «'+existing.title+'»? Записи внешних пополнений этой цели также будут удалены.')){state.goals=state.goals.filter(g=>g.id!==id);commitStateChange('удаление цели');}
         return;
       }
       const rawTarget=prompt('Целевая сумма ('+normalizeCurrency(state.currency)+')',String(existing?.target||''));
       if(rawTarget===null)return;
       const target=normalizeMoney(rawTarget.trim().replace(',','.'));
       if(!target){showToast('Введите положительную целевую сумму','error');return;}
-      const rawSaved=prompt('Начальные накопления вне учтённых расходов ('+normalizeCurrency(state.currency)+')',String(existing?.saved||0));
+      const rawSaved=prompt('Начальные накопления (без расходов и отдельных внешних пополнений) ('+normalizeCurrency(state.currency)+')',String(existing?.saved||0));
       if(rawSaved===null)return;
       const n=Number(rawSaved.trim().replace(',','.'));
       if(!Number.isFinite(n)||n<0||n>1e9){showToast('Введите корректную сумму накоплений','error');return;}
-      const goal={id:existing?.id||'goal_'+createSecureRoomCode().slice(0,24),title:title.trim().slice(0,80),target,saved:normalizeMoney(n)};
+      const goal={...(existing||{}),id:existing?.id||'goal_'+createSecureRoomCode().slice(0,24),title:title.trim().slice(0,80),target,saved:normalizeMoney(n)};
       state.goals=existing?state.goals.map(g=>g.id===id?goal:g):[...(state.goals||[]),goal];
       commitStateChange('финансовая цель');
+    }
+    function addExternalGoalContribution(id){
+      const goal=(state.goals||[]).find(g=>g.id===id);
+      if(!goal)return;
+      if((goal.externalContributions||[]).length>=100){showToast('Достигнут лимит 100 внешних пополнений для этой цели','error');return;}
+      const raw=prompt('Внешнее пополнение «'+goal.title+'». Сумма в валюте бюджета ('+normalizeCurrency(state.currency)+'). Если деньги получены в другой валюте, укажите эквивалент вручную. Доход и остаток бюджета не изменятся.','');
+      if(raw===null)return;
+      const amount=normalizeMoney(raw.trim().replace(',','.'));
+      if(!amount){showToast('Введите положительную сумму','error');return;}
+      const source=prompt('Источник денег (например, подарок, личные накопления или помощь семьи)','Подарок');
+      if(source===null)return;
+      const entry={id:'external_'+createSecureRoomCode().slice(0,24),amount,source:source.trim().slice(0,80)||'Другое поступление',createdAt:Date.now()};
+      state.goals=state.goals.map(g=>g.id===id?{...g,externalContributions:[...(g.externalContributions||[]),entry]}:g);
+      commitStateChange('внешнее пополнение цели');
+      showToast('Цель пополнена. Доход и остаток не изменились.','success');
+    }
+    function deleteExternalGoalContribution(id,entryId){
+      const goal=(state.goals||[]).find(g=>g.id===id);
+      const item=goal?.externalContributions?.find(x=>x.id===entryId);
+      if(!item||!confirm('Удалить внешнее пополнение «'+item.source+'» на '+formatMoney(item.amount)+'?'))return;
+      state.goals=state.goals.map(g=>g.id===id?{...g,externalContributions:g.externalContributions.filter(x=>x.id!==entryId)}:g);
+      commitStateChange('удаление внешнего пополнения цели');
+      showToast('Пополнение удалено','success');
     }
     function addToGoal(id){
       const goal=(state.goals||[]).find(g=>g.id===id);
@@ -4163,8 +4197,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('categoryLimitList').addEventListener('click',e=>{const b=e.target.closest('[data-limit-edit]');if(b)editCategoryLimit(b.dataset.limitEdit);});
       document.getElementById('newSavingsGoalBtn').addEventListener('click',()=>openGoalEditor());
       document.getElementById('savingsGoalList').addEventListener('click',e=>{
-        const edit=e.target.closest('[data-goal-edit]'), add=e.target.closest('[data-goal-add]');
-        if(edit)openGoalEditor(edit.dataset.goalEdit);else if(add)addToGoal(add.dataset.goalAdd);
+        const edit=e.target.closest('[data-goal-edit]'), add=e.target.closest('[data-goal-add]'), external=e.target.closest('[data-goal-external]'), remove=e.target.closest('[data-goal-external-delete]');
+        if(edit)openGoalEditor(edit.dataset.goalEdit);else if(add)addToGoal(add.dataset.goalAdd);else if(external)addExternalGoalContribution(external.dataset.goalExternal);else if(remove)deleteExternalGoalContribution(remove.dataset.goalExternalDelete,remove.dataset.contributionId);
       });
 
       // Новый месяц

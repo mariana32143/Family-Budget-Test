@@ -501,3 +501,19 @@ console.log('App validation passed');
   handler({target});assert.equal(state.currency,'UAH');assert.equal(target.value,'UAH');assert.equal(commits,0);
   accepted=true;target.value='EUR';handler({target});assert.equal(state.currency,'EUR');assert.equal(commits,1);assert.equal(state.incomeCombined,100);assert.equal(state.bills[0].amount,25);assert.equal(state.history[0].totalIncome,50);assert.equal(state.goals[0].target,500);assert.equal(state.categoryLimits.food,90);
 }
+
+// External contributions are independent from monthly income and expenses, and survive sanitization.
+{
+  const goal={...linkedGoal,externalContributions:[{id:'external_1',amount:125.5,source:'Подарок',createdAt:1}]};
+  const budget={...linkedBudget,goals:[goal]};
+  assert.equal(goalTools.goalSavedAmount(budget,goal),725.5);
+  assert.equal(goalTools.budgetTotals(budget).cashOnHand,goalTools.budgetTotals(linkedBudget).cashOnHand);
+  assert.equal(goalTools.budgetTotals(budget).totalIncome,goalTools.budgetTotals(linkedBudget).totalIncome);
+  sandbox.externalGoalBudget={...sampleBudget,goals:[goal]};
+  const normalized=vm.runInContext("sanitizeSpace(externalGoalBudget).goals[0]",ctx);
+  assert.equal(normalized.externalContributions[0].amount,125.5);
+  assert.equal(normalized.externalContributions[0].source,'Подарок');
+  const backed=vm.runInContext("buildRestoredBudgets(backupDocument([externalGoalBudget]),()=> 'c'.repeat(64))[0]",ctx);
+  assert.equal(backed.goals[0].externalContributions[0].amount,125.5);
+  assert.equal(goalTools.goalSavedAmount({...budget,bills:[],history:[]},goal),225.5);
+}
