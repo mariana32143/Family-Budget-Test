@@ -437,7 +437,7 @@ assert.ok(html.includes("dbSdk.doc(db,'users',settings.uid,'personalBudgets',roo
 assert.ok(html.includes("accountWorkspace||shareSettings?.kind==='account'"));
 assert.ok(html.includes("if(accountWorkspace&&!privateMode)"));
 assert.ok(html.includes("signInWithPopup(accountClient.auth,provider)"));
-assert.ok(html.includes("accountWorkspace=null;\n      spacesStore=loadSpacesStore()"));
+assert.ok(html.includes("accountWorkspace=null;\n      rememberWorkspaceMode('device');\n      spacesStore=loadSpacesStore()"));
 assert.ok(html.includes("getDocsFromServer(api.collection(accountClient.db,'users',uid,'personalBudgets'))"));
 assert.ok(html.includes("localStorage.getItem(budgetStorageKey(SPACES_STORE_KEY))"));
 
@@ -545,3 +545,18 @@ assert.equal(fabOpacity(20,820,800),1);
 assert.ok(html.includes('body[data-landing="false"][data-fab-tab="true"] > main'));
 assert.ok(html.includes('padding-bottom: 80px'));
 assert.ok(html.includes("window.addEventListener('scroll',queueExpenseFabUpdate,{passive:true})"));
+
+// Manual save uses the same revision-checked transaction, not an unconditional overwrite.
+assert.ok(html.includes('id="manualSaveBtn"'));
+assert.ok(html.includes("await flushCloudPush('ручное сохранение')"));
+assert.ok(html.includes('const checked=await refreshCloudFromServer()'));
+assert.ok(html.includes('if(session.writePromise)return session.writePromise'));
+assert.ok(html.includes('if(session.refreshPromise)return session.refreshPromise'));
+assert.ok(html.includes("throw new Error('SYNC_CONFLICT')"));
+assert.ok(html.includes('pendingLocalSync||cloudConnectionState!==\'connected\'||!session.baseline'));
+const restoreMode=vm.runInNewContext(between('    function shouldRestoreAccountMode(', '    function renderGoogleAccount(')+'\nshouldRestoreAccountMode');
+assert.equal(restoreMode('account',true,true),true);
+assert.equal(restoreMode('device',false,true),false);
+assert.equal(restoreMode('',true,true),false);
+assert.equal(restoreMode('',false,true),true);
+assert.equal(restoreMode('account',false,false),false);

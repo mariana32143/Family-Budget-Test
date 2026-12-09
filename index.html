@@ -130,6 +130,14 @@
     .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .header-settings-btn { position: relative; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 14px; background: #e8ebfa; color: #312e81; flex-shrink: 0; }
     .header-settings-btn svg { width: 22px; height: 22px; }
+    #manualSaveBtn {width:36px;height:40px}
+    #manualSaveBtn svg {width:19px;height:19px}
+    #manualSaveBtn:disabled {opacity:.6;cursor:wait}
+    #manualSaveDot {position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;background:#94a3b8}
+    #manualSaveBtn[data-status="saved"] #manualSaveDot {background:#10b981}
+    #manualSaveBtn[data-status="pending"] #manualSaveDot {background:#f59e0b}
+    #manualSaveBtn[data-status="error"] #manualSaveDot {background:#ef4444}
+    @media(max-width:420px){.header-actions{gap:4px}#manualSaveBtn{width:34px}#openSettingsTabBtn{width:36px}}
     .header-settings-btn[aria-pressed="true"] { background: #4f46e5; color: #fff; }
     .settings-cloud-dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
     #openNewMonthSheetBtn { min-height: 40px; }
@@ -330,7 +338,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <p id="welcomeStatus" class="feature-hint" role="status" aria-live="polite"></p>
       <p class="feature-hint">Можно начать без аккаунта. Локальные данные остаются в этом браузере.</p>
       <button id="welcomeShareBtn" type="button" class="feature-button">Поделиться приложением</button>
-      <p class="feature-hint">Версия 1.0.8</p>
+      <p class="feature-hint">Версия 1.0.9</p>
     </div>
   </section>
   <!-- Контейнер всплывающих уведомлений -->
@@ -366,6 +374,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         </svg>
         <span class="new-month-label">Новый месяц</span>
       </button>
+      <button type="button" id="manualSaveBtn" class="header-settings-btn" aria-label="Сохранить бюджет" title="Сохранить бюджет и проверить облако"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M7 3v6h10V3M7 21v-8h10v8"/></svg><span id="manualSaveDot" aria-hidden="true"></span></button>
       <button type="button" id="openSettingsTabBtn" class="header-settings-btn" title="Настройки, облако и PWA" aria-label="Настройки, облако и PWA">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 3h4l.6 2.5 2 .9 2.2-1.3 2 3.5-1.9 1.8v2.3l1.9 1.8-2 3.5-2.2-1.3-2 .9L14 21h-4l-.6-2.5-2-.9-2.2 1.3-2-3.5 1.9-1.8v-2.3L3.2 8.5l2-3.5 2.2 1.3 2-.9L10 3Z"/><circle cx="12" cy="12" r="3"/></svg>
         <span id="cloudNavDot" class="hidden settings-cloud-dot"></span>
@@ -834,7 +843,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.8.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.9.</p></div>
       <section class="feature-card">
         <h2 class="feature-title">Поделиться приложением</h2>
         <p class="feature-hint">Общая ссылка открывает приветственный экран, не содержит приглашения, ключа комнаты или финансовых данных.</p>
@@ -1402,7 +1411,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v37';
+    const CACHE_VERSION = 'budget-preview-pwa-v38';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1777,7 +1786,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     }
 
     function saveSpacesStore() {
-      if(temporaryWelcomeBudgets.has(state))return;
+      if(temporaryWelcomeBudgets.has(state))return true;
       try {
         const idx = spacesStore.spaces.findIndex(s => s.id === state.id);
         if (idx >= 0) {
@@ -1787,7 +1796,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         }
         spacesStore.activeSpaceId = state.id;
         localStorage.setItem(budgetStorageKey(SPACES_STORE_KEY), JSON.stringify(spacesStore));
-      } catch (_) {}
+        localSaveFailed=false;return true;
+      } catch (_) {localSaveFailed=true;return false;}
     }
 
 
@@ -1873,6 +1883,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     let syncSession = null;
     let cloudRefreshTimer = null;
     let cloudErrorDetail = '';
+    let manualSaveBusy=false,localSaveFailed=false,accountRestoreAllowed=false;
+    const ACCOUNT_MODE_KEY=scopedBudgetKey('last_workspace_mode_v1',null);
 
     function haptic(ms = 12) {
       try {
@@ -2233,9 +2245,10 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if (cloudSettings) setPendingLocalSync(true);
       state.updatedAt = Date.now();
       state.updatedBy = state.partner1Name && state.partner1Name !== 'Мой доход' ? state.partner1Name : clientId;
-      saveSpacesStore();
+      const savedLocally=saveSpacesStore();
       renderAll();
       checkCalendarMonthChange();
+      if(!savedLocally)showToast('Не удалось сохранить изменения в памяти устройства. Не закрывайте приложение; попробуйте ручное сохранение.','error');
       scheduleCloudPush(actionLabel);
     }
 
@@ -2789,6 +2802,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     }
 
     function renderCloudUi() {
+      renderManualSaveButton();
       const dot = document.getElementById('cloudStatusDot');
       const textEl = document.getElementById('cloudStatusText');
       const meta = document.getElementById('cloudSyncMeta');
@@ -2945,10 +2959,16 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         else showToast('Облачная версия принята', 'success');
       } catch (error) { showToast('Не удалось восстановить выбранную версию', 'error'); }
     }
-    async function refreshCloudFromServer(){
+    function refreshCloudFromServer(){
       const session=syncSession;
-      if(!session||!activeCloudSession(session)||session.refreshing||session.inFlight||!navigator.onLine||document.hidden)return;
+      if(!session||!activeCloudSession(session)||!navigator.onLine||document.hidden)return Promise.resolve(false);
+      if(session.refreshPromise)return session.refreshPromise;
+      if(session.inFlight)return Promise.resolve(false);
       session.refreshing=true;
+      session.refreshPromise=readCloudServer(session).finally(()=>{session.refreshing=false;session.refreshPromise=null;});
+      return session.refreshPromise;
+    }
+    async function readCloudServer(session){
       try{
         const snapshot=await session.api.getDocFromServer(session.ref);
         if(!activeCloudSession(session))return;
@@ -2957,13 +2977,15 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         if(remote&&session.baseline&&remote.revision<session.baseline.revision)return;
         if(session.inFlight){if(!session.deferred||!remote||!session.deferred.remote||remote.revision>=session.deferred.remote.revision)session.deferred={remote};return;}
         processServerSnapshot(session,remote);
+        return true;
       }catch(error){
         if(activeCloudSession(session)&&!syncConflictInfo&&Date.now()-(session.lastServerAt||session.startedAt)>30000){
           cloudConnectionState='error';
           cloudErrorDetail='Нет подтверждения от сервера. Локальные изменения сохранены; проверяем связь автоматически.';
           renderCloudUi();
         }
-      }finally{session.refreshing=false;}
+        return false;
+      }
     }
     function processServerSnapshot(session, remote) {
       if (!activeCloudSession(session)) return;
@@ -3028,13 +3050,24 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       const session = syncSession;
       if (!session || !activeCloudSession(session) || !session.ready || session.inFlight || syncConflictInfo || !navigator.onLine || cloudConnectionState !== 'connected' || !pendingLocalSync) return;
       clearTimeout(syncDebounceTimer);
-      syncDebounceTimer = setTimeout(async () => {
-        if (!activeCloudSession(session) || session.inFlight || syncConflictInfo || !navigator.onLine || cloudConnectionState !== 'connected' || !pendingLocalSync) return;
+      syncDebounceTimer = setTimeout(()=>{syncDebounceTimer=null;flushCloudPush(reason);}, 350);
+    }
+    function flushCloudPush(reason='manual-save'){
+      const session=syncSession;
+      if(!session||!activeCloudSession(session))return Promise.resolve(false);
+      if(session.writePromise)return session.writePromise;
+      if(!session.ready||session.inFlight||syncConflictInfo||!navigator.onLine||cloudConnectionState!=='connected'||!pendingLocalSync)return Promise.resolve(false);
+      clearTimeout(syncDebounceTimer);syncDebounceTimer=null;
+      session.writePromise=writeCloudNow(session,reason).finally(()=>{session.writePromise=null;});
+      return session.writePromise;
+    }
+    async function writeCloudNow(session,reason){
         const payload = JSON.stringify(state);
         const updatedBy = state.updatedBy || clientId;
         const baseline = session.baseline;
         const api = session.api;
         session.inFlight = true;
+        renderCloudUi();
         let written;
         try {
           if (new TextEncoder().encode(payload).length >= 850000) throw new Error('BUDGET_TOO_LARGE');
@@ -3080,7 +3113,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
             if (pendingLocalSync && cloudConnectionState === 'connected') scheduleCloudPush('pending');
           }
         }
-      }, 350);
+        return Boolean(written&&activeCloudSession(session)&&!pendingLocalSync&&!syncConflictInfo&&cloudConnectionState==='connected');
     }
     async function connectFirestoreSync(settings, spaceObj = state) {
       stopCloudSession();
@@ -3142,7 +3175,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           cloudErrorDetail = 'Firebase: ' + (error.code || 'ошибка доступа') + '. Проверьте Authentication и Firestore Rules.';
           renderCloudUi();
         });
-        refreshCloudFromServer();
+        await refreshCloudFromServer();
       } catch (error) {
         if (!stillActive()) return;
         cloudConnectionState = 'error';
@@ -3268,7 +3301,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       cloudSettings = loadCloudSettings();
       pendingLocalSync = loadPendingLocalSync();
       refreshCloudInputs();
-      if (cloudSettings) connectFirestoreSync(cloudSettings, state);
+      if (cloudSettings) return connectFirestoreSync(cloudSettings, state);
+      return Promise.resolve();
     }
 
     function copyTextFallback(text, successMsg = 'Скопировано!') {
@@ -3731,6 +3765,48 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(!accountIdentityMatches()||!(/^[a-f0-9]{64}$/.test(docId)))throw Error('ACCOUNT_REQUIRED');
       return {kind:'account',uid:accountWorkspace.uid,docId,config:accountClient.config,joinOnly};
     }
+    function renderManualSaveButton(){
+      const btn=document.getElementById('manualSaveBtn');
+      const status=localSaveFailed||syncConflictInfo||cloudConnectionState==='error'?'error':manualSaveBusy||pendingLocalSync||syncSession?.inFlight||cloudConnectionState==='connecting'?'pending':cloudSettings&&cloudConnectionState==='connected'?'saved':'local';
+      const labels={saved:'Сохранено в облаке. Нажмите для проверки',pending:'Есть изменения или идёт синхронизация',error:'Сохранение требует внимания',local:'Сохранить на устройстве'};
+      btn.dataset.status=status;btn.disabled=manualSaveBusy;
+      btn.title=labels[status];btn.setAttribute('aria-label',labels[status]);
+    }
+    function sameManualSaveScope(scope){return scope===JSON.stringify([budgetStorageKey(SPACES_STORE_KEY),state.id]);}
+    async function manualSaveBudget(){
+      if(manualSaveBusy||temporaryWelcomeBudgets.has(state))return;
+      const scope=JSON.stringify([budgetStorageKey(SPACES_STORE_KEY),state.id]);
+      manualSaveBusy=true;renderManualSaveButton();
+      try{
+        const localOK=saveSpacesStore();
+        if(!cloudSettings?.config){
+          if(localOK)showToast('Сохранено на устройстве. Для облака подключите бюджет в настройках.','info');
+          else showToast('Не удалось сохранить на устройстве. Освободите память или скачайте копию.','error');
+          return;
+        }
+        if(!navigator.onLine){showToast(localOK?'Нет интернета. Сохранено на устройстве; облако не подтверждено.':'Нет интернета и не удалось записать локальную копию.','error');return;}
+        if(!syncSession||!activeCloudSession(syncSession)){
+          await connectFirestoreSync(cloudSettings,state);
+        }
+        if(!sameManualSaveScope(scope))return;
+        const session=syncSession;
+        if(!session||!activeCloudSession(session))throw Error('NO_SESSION');
+        if(session.writePromise)await session.writePromise;
+        if(!sameManualSaveScope(scope)||!activeCloudSession(session))return;
+        const checked=await refreshCloudFromServer();
+        if(!sameManualSaveScope(scope)||!activeCloudSession(session))return;
+        if(syncConflictInfo){showToast('Есть конфликт версий. Выберите версию в настройках; ничего не перезаписано.','error');switchTab('cloud');return;}
+        if(!checked||cloudConnectionState!=='connected'||!session.ready)throw Error('SERVER_UNAVAILABLE');
+        if(pendingLocalSync)await flushCloudPush('ручное сохранение');
+        if(!sameManualSaveScope(scope)||!activeCloudSession(session))return;
+        if(syncConflictInfo){showToast('Есть конфликт версий. Откройте настройки.','error');switchTab('cloud');return;}
+        if(pendingLocalSync||cloudConnectionState!=='connected'||!session.baseline)throw Error('NOT_CONFIRMED');
+        showToast(localSaveFailed?'Сохранено в облаке, но локальная запись недоступна.':'Сохранено в облаке. Данные актуальны.','success');
+      }catch(_){if(sameManualSaveScope(scope))showToast(localSaveFailed?'Не удалось подтвердить сохранение. Не закрывайте приложение, скачайте копию.':'Облако не подтвердило сохранение. Локальные данные сохранены; повторите попытку.','error');}
+      finally{manualSaveBusy=false;renderCloudUi();}
+    }
+    function rememberWorkspaceMode(mode){try{localStorage.setItem(ACCOUNT_MODE_KEY,mode);}catch(_){}}
+    function shouldRestoreAccountMode(mode,hasSharedCloud,allow){return allow&&mode!=='device'&&(mode==='account'||!hasSharedCloud);}
     function renderGoogleAccount(){
       const user=accountUser;
       document.getElementById('openDeviceBudgetsBtn').disabled=accountBusy;
@@ -3776,6 +3852,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       try{persistCurrentWorkspace();}catch(_){if(!force){accountMessage='Не удалось сохранить локальную копию. Освободите место или скачайте резервную копию.';renderGoogleAccount();return false;}}
       stopCloudSession();closeAccountWorkspaceForms();
       accountWorkspace=null;
+      rememberWorkspaceMode('device');
       spacesStore=loadSpacesStore();state=getActiveSpace();
       activateCloudForCurrentBudget();renderAll();switchTab('cloud');
       if(temporaryWelcomeBudgets.has(state))showWelcomePage();
@@ -3835,7 +3912,17 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       }
       for(const item of remote){
         const found=spacesStore.spaces.find(b=>loadCloudSettings(b.id)?.docId===item.id);
-        if(found)continue;
+        if(found){
+          // Refresh clean cached budgets from the authenticated server listing; keep unsent edits intact.
+          const key=cloudBaselineStorageKey(found.id,projectId,item.id),baseline=loadCloudBaseline(key);
+          const remoteBudget=sanitizeSpace({...item.parsed,id:found.id,roomCode:found.roomCode,type:'personal'},found.id,found.name,found.icon,'personal',found.roomCode);
+          const decision=decideCloudSnapshot({remote:item.data,baseline,localPayload:JSON.stringify(found),equal:sameFinancialState(found,remoteBudget),meaningful:hasMeaningfulBudgetData(found),pending:loadPendingLocalSync(found.id)});
+          if(found.id!==state.id&&(decision==='pull'||decision==='ack')&&!loadPendingLocalSync(found.id)){
+            spacesStore.spaces=spacesStore.spaces.map(b=>b.id===found.id?remoteBudget:b);
+            saveCloudBaseline(key,{revision:item.data.revision,remotePayload:item.data.payload,localPayload:JSON.stringify(remoteBudget)});
+          }
+          continue;
+        }
         const id='account_'+item.id;
         const duplicate=spacesStore.spaces.find(b=>b.id===id);
         if(duplicate)throw Error('ACCOUNT_LOCAL_COLLISION');
@@ -3847,9 +3934,12 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(!spacesStore.spaces.some(b=>b.id===state.id))state=spacesStore.spaces[0]||createDefaultSpace('account_local_'+createSecureRoomCode().slice(0,24),'Мой личный бюджет','🙋‍♀️','personal');
       spacesStore.activeSpaceId=state.id;
       if(!spacesStore.spaces.some(b=>b.id===state.id))spacesStore.spaces.unshift(state);
-      persistCurrentWorkspace();activateCloudForCurrentBudget();renderAll();switchTab('cloud');
+      persistCurrentWorkspace();rememberWorkspaceMode('account');
+      const loading=activateCloudForCurrentBudget();renderAll();switchTab('overview');
+      await loading;
+      if(epoch!==accountEpoch||!accountIdentityMatches())return false;
       if(temporaryWelcomeBudgets.has(state))showWelcomePage();else showBudgetWorkspace();
-      accountMessage='Личные бюджеты загружены: '+remote.length+'.';
+      accountMessage='Личные бюджеты найдены на сервере: '+remote.length+'.'+(cloudSettings&&cloudConnectionState!=='connected'?' Проверьте состояние синхронизации текущего бюджета.':'');
       renderGoogleAccount();return true;
     }
     async function runAccountAction(action){
@@ -3871,8 +3961,14 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         renderGoogleAccount();return;
       }
       try{
+        const initialState=state,initialEpoch=accountEpoch,initialPayload=JSON.stringify(state);
         await initializeGoogleAccount(readAccountConfig());
         accountMessage='';
+        let mode='';try{mode=localStorage.getItem(ACCOUNT_MODE_KEY)||'';}catch(_){}
+        if(accountUser&&!accountWorkspace&&!accountBusy&&state===initialState&&JSON.stringify(state)===initialPayload&&accountEpoch===initialEpoch&&!document.querySelector('.sheet-backdrop.open')&&shouldRestoreAccountMode(mode,Boolean(cloudSettings&&cloudSettings.kind!=='account'),accountRestoreAllowed)){
+          accountRestoreAllowed=false;
+          await runAccountAction(openGoogleAccountBudgets);
+        }
       }catch(error){
         accountInitFailed=true;
         accountMessage='Не удалось подключить Google ('+(error.code||'ошибка сети')+'). Повторите подключение.';
@@ -3929,7 +4025,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       copyTextFallback(url,'Ссылка на приложение скопирована');
     }
     function bindWelcomePage(){
-      document.getElementById('welcomeCreateBtn').addEventListener('click',()=>{
+      document.getElementById('welcomeCreateBtn').addEventListener('click',()=>{accountRestoreAllowed=false;
         const sheet=document.getElementById('spacesSheetBackdrop');
         renderSpacesList('spacesListContainer');openSheet(sheet);
         document.getElementById('newSpaceNameInput').focus();
@@ -3937,7 +4033,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('welcomeGoogleBtn').addEventListener('click',()=>{
         if(accountUser)runAccountAction(openGoogleAccountBudgets);else signInAndOpenBudgets();
       });
-      document.getElementById('welcomeContinueBtn').addEventListener('click',()=>{
+      document.getElementById('welcomeContinueBtn').addEventListener('click',()=>{accountRestoreAllowed=false;
         if(temporaryWelcomeBudgets.has(state))return;showBudgetWorkspace();switchTab('overview');
       });
       document.getElementById('welcomeRetryBtn').addEventListener('click',prepareGoogleLogin);
@@ -3950,7 +4046,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('retryGoogleSetupBtn').addEventListener('click',prepareGoogleLogin);
       document.getElementById('googleSignInBtn').addEventListener('click',signInAndOpenBudgets);
       document.getElementById('openAccountBudgetsBtn').addEventListener('click',()=>runAccountAction(openGoogleAccountBudgets));
-      document.getElementById('openDeviceBudgetsBtn').addEventListener('click',()=>{if(leaveAccountWorkspace())accountMessage='Открыты бюджеты устройства.';renderGoogleAccount();});
+      document.getElementById('openDeviceBudgetsBtn').addEventListener('click',()=>{rememberWorkspaceMode('device');if(leaveAccountWorkspace())accountMessage='Открыты бюджеты устройства.';renderGoogleAccount();});
       document.getElementById('googleSignOutBtn').addEventListener('click',()=>runAccountAction(async()=>{
         if(!leaveAccountWorkspace())return;
         await accountClient.authSdk.signOut(accountClient.auth);
@@ -4041,6 +4137,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     }
     function bindEvents() {
       bindExpenseFabScroll();
+      document.getElementById('manualSaveBtn').addEventListener('click',manualSaveBudget);
       bindGoogleAccount();
       bindWelcomePage();
       document.getElementById('joinBudgetLinkBtn').addEventListener('click',()=>{
@@ -4720,6 +4817,7 @@ service cloud.firestore {
     switchTab(['overview', 'bills', 'history', 'statistics', 'goals', 'cloud'].includes(requestedTab) ? requestedTab : 'overview');
     checkCalendarMonthChange();
     if(shouldOpenWelcome(window.location.href,!temporaryWelcomeBudgets.has(state),invitationAccepted)||explicitWelcome&&!invitationAccepted)showWelcomePage();else showBudgetWorkspace();
+    accountRestoreAllowed=!explicitWelcome&&!invitationAccepted;
     prepareGoogleLogin();
     window.addEventListener('online',()=>{if(!accountClient)prepareGoogleLogin();});
   </script>
