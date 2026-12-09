@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Наш Бюджет">
-  <title>Наш Бюджет — Тестовая версия</title>
+  <title>Наш Бюджет — Совместные финансы</title>
   <link id="faviconLink" rel="icon" type="image/svg+xml" href="./icon.svg">
   <link id="appleTouchIcon" rel="apple-touch-icon" href="./icon.svg">
   <link id="pwaManifestLink" rel="manifest" href="./manifest.json">
@@ -324,7 +324,6 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 
   <!-- Основной контент -->
   <main class="max-w-xl mx-auto px-4 pt-2 space-y-4">
-    <div style="padding:7px 12px;border-radius:12px;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:700;text-align:center">ТЕСТОВАЯ ВЕРСИЯ · Только вымышленные данные</div>
     <!-- Баннер смены календарного месяца -->
     <div id="newMonthBanner" class="hidden bg-amber-50 border border-amber-300 rounded-3xl p-4 shadow-sm">
       <div class="flex items-start gap-3">
@@ -796,7 +795,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.0 · тестовая публикация.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.0.0.</p></div>
       <section class="feature-card space-y-3" id="googleAccountCard">
         <div class="flex items-center gap-3">
           <div class="w-14 h-14 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center text-2xl font-bold shrink-0" id="googleAccountAvatar">👤</div>
@@ -1302,7 +1301,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 
   <!-- Логика приложения, мультибюджеты (личный/общий) и облачная синхронизация Firebase -->
   <script type="module">
-    // Preview namespace: do not read or modify production storage on the same origin.
+    // Keep the original storage namespace for compatibility with all existing budgets on this URL.
     const localStorage = {
       getItem(key) { return window.localStorage.getItem('family_budget_preview_v1:' + key); },
       setItem(key, value) { window.localStorage.setItem('family_budget_preview_v1:' + key, value); },
@@ -1318,7 +1317,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     // Separate workspace storage from guest budgets. Never select an account workspace from localStorage alone.
     const ACCOUNT_PROJECT_ID='test-21c3d';
     // Public Firebase Web App configuration, not a service-account credential.
-    // TEST ONLY: replace with the production project's configuration before release.
+    // Retain the existing Firebase project to preserve access to existing accounts and budgets. Verify deployed rules before using real financial data.
     const ACCOUNT_WEB_CONFIG=Object.freeze({"apiKey":"AIzaSyCb1xZK994MTKM8rn18F8kJ8pjZeM4qQFA","authDomain":"test-21c3d.firebaseapp.com","projectId":"test-21c3d","appId":"1:139996645440:web:d3fd4c4c185b00f8edb7a5"});
     let accountInitFailed=false;
     let accountClient=null, accountUser=null, accountWorkspace=null, accountBusy=false, accountEpoch=0, accountInit=null;
@@ -1330,7 +1329,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v28';
+    const CACHE_VERSION = 'budget-preview-pwa-v29';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -4234,13 +4233,13 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         const parsedConfig = rawConfig ? parseFirebaseConfigInput(rawConfig) : cloudSettings?.config;
 
         if (!/^[a-f0-9]{64}$/i.test(secret)) {
-          cloudErrorDetail = 'Код приглашения некорректен: ' + secret.length + ' символов вместо 64. Для проверки создайте отдельный новый бюджет Test. Старый бюджет и его ключ оставьте без изменений.';
+          cloudErrorDetail = 'Код приглашения некорректен: ' + secret.length + ' символов вместо 64. Попросите владельца бюджета повторно отправить приглашение. Старый бюджет и его ключ оставьте без изменений.';
           renderCloudUi();
           showToast('Некорректный код приглашения. Подробности под кнопкой подключения.', 'error');
           return;
         }
         if (!parsedConfig?.projectId || !parsedConfig?.apiKey) {
-          cloudErrorDetail = 'Не найдены apiKey и projectId. Вставьте firebaseConfig из настроек тестового проекта Firebase.';
+          cloudErrorDetail = 'Не найдены apiKey и projectId. Вставьте firebaseConfig из настроек вашего проекта Firebase.';
           renderCloudUi();
           showToast('Не удалось прочитать конфигурацию Firebase', 'error');
           return;
