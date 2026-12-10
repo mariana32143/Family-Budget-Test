@@ -315,8 +315,7 @@
       #tab-bills #fullBillsList .bill-card{padding:14px 18px}
       #tab-bills #fullBillsList .bill-name{font-size:15px}
       #fabAddExpense{display:none!important}
-      .sheet-backdrop .bottom-sheet{left:50%;right:auto;bottom:50%;width:min(92vw,660px);max-width:660px!important;max-height:88vh;border-radius:24px;transform:translate(-50%,65vh);padding:20px 24px 24px}
-      .sheet-backdrop.open .bottom-sheet{transform:translate(-50%,50%)}
+
       #expenseUndoBar,#appUpdateBanner{bottom:24px;left:calc(50% + 114px)}
       body[data-landing="true"] #appUpdateBanner{left:50%}
     }
@@ -394,6 +393,15 @@
     .sheet-backdrop.open .bottom-sheet {
       transform: translateY(0);
     }
+    /* Desktop dialogs: center in the viewport grid, not with conflicting
+       fixed offsets, auto margins and mobile transforms. Long forms scroll inside. */
+    @media (min-width:1050px) and (pointer:fine){
+      .sheet-backdrop{display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;padding:16px;box-sizing:border-box;visibility:hidden}
+      .sheet-backdrop.open{visibility:visible}
+      .sheet-backdrop > .bottom-sheet{position:relative;inset:auto;width:min(100%,660px);max-width:660px!important;max-height:100%;min-height:0;margin:0!important;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;border-radius:24px;transform:none;padding:20px 24px 24px;transition:none}
+      .sheet-backdrop.open > .bottom-sheet{transform:none}
+    }
+
 
     .paid-row {
       background-color: #f0fdf4 !important;
@@ -513,7 +521,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <button id="welcomeShareBtn" type="button" class="feature-button">Поделиться приложением</button>
       <button id="welcomeInstallBtn" type="button" class="feature-button"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg> Как установить приложение</button>
       <button id="welcomeTourBtn" type="button" class="feature-button"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/></svg> Как пользоваться приложением</button>
-      <p class="feature-hint">Версия 1.6.0</p>
+      <p class="feature-hint">Версия 1.6.1</p>
     </div>
   </section>
   <dialog id="welcomeInstallDialog" class="feature-card" aria-labelledby="welcomeInstallTitle">
@@ -1073,10 +1081,10 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card settings-heading"><h2 class="feature-title">Настройки</h2><p class="feature-hint">Выберите раздел, чтобы открыть настройки. Версия 1.6.0.</p></div>
+      <div class="feature-card settings-heading"><h2 class="feature-title">Настройки</h2><p class="feature-hint">Выберите раздел, чтобы открыть настройки. Версия 1.6.1.</p></div>
       <details class="feature-card settings-disclosure" id="settings-help">
         <summary><span class="settings-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/></svg></span><span class="settings-label">Помощь и обновления</span><span class="settings-chevron" aria-hidden="true"></span></summary>
-        <div class="settings-content"><div class="feature-card"><button type="button" id="settingsTourBtn" class="feature-button"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/></svg> Как пользоваться приложением</button><p class="feature-hint">Установленная версия: 1.6.0</p><button type="button" id="checkAppUpdateBtn" class="feature-button"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5v5h5m-5 0a8 8 0 1 1 1 8m7-12v8m-3-3 3 3 3-3"/></svg> Проверить обновления</button><p id="appUpdateStatus" class="feature-hint" role="status" aria-live="polite"></p></div></div>
+        <div class="settings-content"><div class="feature-card"><button type="button" id="settingsTourBtn" class="feature-button"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/></svg> Как пользоваться приложением</button><p class="feature-hint">Установленная версия: 1.6.1</p><button type="button" id="checkAppUpdateBtn" class="feature-button"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5v5h5m-5 0a8 8 0 1 1 1 8m7-12v8m-3-3 3 3 3-3"/></svg> Проверить обновления</button><p id="appUpdateStatus" class="feature-hint" role="status" aria-live="polite"></p></div></div>
       </details>
       <details class="feature-card settings-disclosure" id="settings-account">
         <summary><span class="settings-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="settings-label">Аккаунт Google</span><span class="settings-chevron" aria-hidden="true"></span></summary>
@@ -1411,7 +1419,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     <div class="desktop-nav-extra desktop-only">
       <button type="button" id="desktopSettingsBtn" class="feature-button"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3h4l.6 2.5 2 .9 2.2-1.3 2 3.5-1.9 1.8v2.3l1.9 1.8-2 3.5-2.2-1.3-2 .9L14 21h-4l-.6-2.5-2-.9-2.2 1.3-2-3.5 1.9-1.8v-2.3L3.2 8.5l2-3.5 2.2 1.3 2-.9L10 3Z"/><circle cx="12" cy="12" r="3"/></svg> Настройки</button>
       <button type="button" id="desktopTourBtn" class="feature-button"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/></svg> Как пользоваться</button>
-      <p class="feature-hint" style="padding:4px 10px">Версия 1.6.0</p>
+      <p class="feature-hint" style="padding:4px 10px">Версия 1.6.1</p>
     </div>
   </nav>
 
@@ -1733,7 +1741,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v50';
+    const CACHE_VERSION = 'budget-preview-pwa-v51';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -5239,7 +5247,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('welcomeInstallBtn').addEventListener('click',()=>document.getElementById('welcomeInstallDialog').showModal());
       document.getElementById('closeWelcomeInstallBtn').addEventListener('click',()=>document.getElementById('welcomeInstallDialog').close());
     }
-    const APP_VERSION='1.6.0',TOUR_KEY='family_budget_tour_seen_v1';
+    const APP_VERSION='1.6.1',TOUR_KEY='family_budget_tour_seen_v1';
     const TOUR_STEPS=[
       {icon:'home',title:'Ваш бюджет на главной',copy:'Посмотрите, сколько денег доступно сейчас и сколько останется после всех запланированных расходов. Переключайте личные и общие бюджеты в верхней панели.'},
       {icon:'wallet',title:'Записывайте доходы',copy:'Нажмите «+ Доход», выберите категорию и получателя, укажите сумму. Название подставится автоматически. Не дублируйте поступление в ручном основном доходе.'},

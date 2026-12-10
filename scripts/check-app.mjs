@@ -766,5 +766,16 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('categoryVisual(cat)'));
   assert.ok(html.includes("document.querySelector('.sheet-backdrop.open,dialog[open]')"));
   assert.ok(html.includes('pendingLocalSync||syncConflictInfo||localSaveFailed'));
-  assert.ok(html.includes("const APP_VERSION='1.6.0'"));
+  assert.ok(html.includes("const APP_VERSION='1.6.1'"));
+}
+
+{
+  // Desktop sheets must be centered by the backdrop, after mobile defaults.
+  const mobile=html.indexOf('.sheet-backdrop.open .bottom-sheet {');
+  const desktop=html.indexOf('.sheet-backdrop{display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;');
+  assert.ok(mobile>=0 && desktop>mobile);
+  assert.ok(html.includes('.sheet-backdrop > .bottom-sheet{position:relative;inset:auto;'));
+  assert.ok(html.includes('max-height:100%;min-height:0;margin:0!important;box-sizing:border-box;overflow-y:auto;'));
+  assert.ok(html.includes('.sheet-backdrop.open > .bottom-sheet{transform:none}'));
+  assert.ok(!html.includes('transform:translate(-50%,65vh)'));
 }
