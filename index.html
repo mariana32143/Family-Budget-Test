@@ -383,7 +383,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <p class="feature-hint">Можно начать без аккаунта. Локальные данные остаются в этом браузере.</p>
       <button id="welcomeShareBtn" type="button" class="feature-button">Поделиться приложением</button>
       <button id="welcomeInstallBtn" type="button" class="feature-button">📱 Как установить приложение</button>
-      <p class="feature-hint">Версия 1.2.1</p>
+      <p class="feature-hint">Версия 1.2.2</p>
     </div>
   </section>
   <dialog id="welcomeInstallDialog" class="feature-card" aria-labelledby="welcomeInstallTitle">
@@ -575,7 +575,6 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
             </button>
           </div>
 
-          <button type="button" id="addSalaryIncomeBtn" class="feature-button primary">+ Зарплата / аванс</button>
           <p class="feature-hint">Вносите каждую выплату отдельно. Суммы выше оставьте только для дохода, который не записан здесь.</p>
           <div id="extraIncomeList" class="space-y-2"><div class="text-xs text-slate-400 py-1">Пока нет отдельных поступлений в этом месяце</div></div>
         </div>
@@ -906,7 +905,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card settings-heading"><h2 class="feature-title">Настройки</h2><p class="feature-hint">Выберите раздел, чтобы открыть настройки. Версия 1.2.1.</p></div>
+      <div class="feature-card settings-heading"><h2 class="feature-title">Настройки</h2><p class="feature-hint">Выберите раздел, чтобы открыть настройки. Версия 1.2.2.</p></div>
       <details class="feature-card settings-disclosure" id="settings-account">
         <summary><span class="settings-icon" aria-hidden="true">👤</span><span class="settings-label">Аккаунт Google</span><span class="settings-chevron" aria-hidden="true"></span></summary>
         <div class="settings-content">
@@ -1544,7 +1543,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v45';
+    const CACHE_VERSION = 'budget-preview-pwa-v46';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -5037,14 +5036,13 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 
       // Дополнительные доходы
       const extraSheet = document.getElementById('extraIncomeSheetBackdrop');
-      function openIncomeEntry(salary=false){
-        document.getElementById('extraIncomeSourceInput').value=salary?'Зарплата':'';
+      function openIncomeEntry(){
+        document.getElementById('extraIncomeSourceInput').value='';
         document.getElementById('extraIncomeAmountInput').value='';
-        document.getElementById('extraIncomeCategorySelect').value=salary?'salary':'other_income';
+        document.getElementById('extraIncomeCategorySelect').value='other_income';
         openSheet(extraSheet);
       }
       document.getElementById('openAddExtraIncomeBtn').addEventListener('click',()=>openIncomeEntry());
-      document.getElementById('addSalaryIncomeBtn').addEventListener('click',()=>openIncomeEntry(true));
 
       document.getElementById('closeExtraIncomeSheetBtn').addEventListener('click', () => closeSheet(extraSheet));
       extraSheet.addEventListener('click', e => {

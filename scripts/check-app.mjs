@@ -405,7 +405,9 @@ assert.equal(goalTools.expenseCategories(linkedBudget).find(c=>c.id==='saving:go
 assert.equal(goalTools.normalizeExpenseCategory('saving:goal_1'),'saving:goal_1');
 assert.equal(goalTools.normalizeExpenseCategory('invalid'),'other');
 assert.equal(goalTools.budgetTotals({type:'personal',incomeCombined:0,bills:[],extraIncomes:[{category:'salary',amount:5000},{category:'salary',amount:10000}]}).totalIncome,15000);
-assert.ok(html.includes('id="addSalaryIncomeBtn"'));
+assert.ok(!html.includes('id="addSalaryIncomeBtn"'));
+assert.ok(html.includes('id="openAddExtraIncomeBtn"'));
+assert.ok(html.includes("id: 'salary', label: 'Зарплата / аванс'"));
 assert.ok(html.includes("state.extraIncomes=state.extraIncomes.filter(item=>item.category!=='salary')"));
 sandbox.goalBackupSource={...sampleBudget,goals:[linkedGoal],bills:[linkedPaid],history:[{monthKey:'2026-11',bills:[linkedPaid]}]};
 const goalRestored=vm.runInContext("buildRestoredBudgets(backupDocument([goalBackupSource]),()=> 'd'.repeat(64))[0]",ctx);
