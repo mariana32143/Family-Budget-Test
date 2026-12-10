@@ -646,3 +646,25 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(!html.includes('id="expensePhotoCameraInput"'));
   assert.ok(html.includes('id="keepExpenseDraftBtn"'));
 }
+
+// Apple Pay parser and conservative auto-import policy.
+{
+  const helpers=vm.runInNewContext(between('    function parseApplePayAmount(', '    async function applePayBillId(')+'\n({parseApplePayAmount,parseApplePayRaw,applePayCategory,applePayCanAuto})',{normalizeMoney:n=>Math.round(n*100)/100,validPurchaseDate:x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)?x:''});
+  assert.equal(helpers.parseApplePayAmount('1 250,50 Kč','CZK'),1250.5);
+  assert.equal(helpers.parseApplePayAmount('249,90','CZK'),249.9);
+  assert.equal(helpers.parseApplePayAmount('1,234.50','USD'),null);
+  assert.equal(helpers.parseApplePayAmount('-100','CZK'),null);
+  const data=helpers.parseApplePayRaw('Проверка Apple Pay\nМагазин: Lidl\nСумма: 249,90\nВалюта: CZK\nДата: 2026-12-10');
+  assert.equal(data.merchant,'Lidl');assert.equal(data.amount,249.9);
+  assert.equal(helpers.applePayCategory(data.merchant),'food');
+  assert.equal(helpers.applePayCanAuto(data,{enabled:true,auto:true},{currency:'CZK',monthKey:'2026-12'}),true);
+  assert.equal(helpers.applePayCanAuto(data,{enabled:true,auto:true},{currency:'UAH',monthKey:'2026-12'}),false);
+  assert.equal(helpers.applePayCanAuto({...data,test:true},{enabled:true,auto:true},{currency:'CZK',monthKey:'2026-12'}),false);
+  assert.equal(helpers.applePayCanAuto({...data,merchant:'Unknown'},{enabled:true,auto:true},{currency:'CZK',monthKey:'2026-12'}),false);
+  assert.equal(helpers.parseApplePayRaw('Магазин: Lidl\nСумма: 100\nДата: 2026-12-10'),null);
+  assert.ok(rules.includes('match /paymentImportOwners/{uid}/devices/{deviceToken}'));
+  assert.ok(rules.includes("request.resource.data.status == 'pending'"));
+  assert.ok(rules.includes('allow get, list: if owner();'));
+  assert.ok(html.includes("tx.update(op.ref,{status:'imported',processedAt:api.serverTimestamp()})"));
+  assert.ok(html.includes("crypto.subtle.digest('SHA-256'"));
+}

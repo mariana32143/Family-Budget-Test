@@ -11,6 +11,48 @@ service cloud.firestore {
         && request.resource.data.contentType == 'image/jpeg'
         && request.resource.data.createdAt == request.time;
     }
+    // Write-only device capability; registration and reading require its owner.
+    match /paymentImportOwners/{uid}/devices/{deviceToken} {
+      function ownsInbox() { return request.auth != null && request.auth.uid == uid; }
+      function validDevice() {
+        let d = request.resource.data;
+        return deviceToken.matches('[a-f0-9]{64}')
+          && d.keys().hasAll(['kind','budgetId','label','enabled','auto','createdAt'])
+          && d.keys().hasOnly(['kind','budgetId','label','enabled','auto','createdAt'])
+          && d.label is string && d.label.size() > 0 && d.label.size() <= 60
+          && d.enabled == true && d.auto == false && d.createdAt == request.time
+          && ((d.kind == 'personal' && request.auth.token.firebase.sign_in_provider == 'google.com'
+            && d.budgetId is string && d.budgetId.matches('[a-f0-9]{64}')
+            && exists(/databases/$(database)/documents/users/$(uid)/personalBudgets/$(d.budgetId)))
+            || (d.kind == 'shared' && d.budgetId is string && d.budgetId.matches('room_[a-f0-9]{64}')
+            && exists(/databases/$(database)/documents/couple_budgets/$(d.budgetId))));
+      }
+      allow get, list: if ownsInbox();
+      allow create: if ownsInbox() && validDevice();
+      allow update: if ownsInbox() && resource.data.enabled == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['enabled','auto'])
+        && request.resource.data.enabled is bool && request.resource.data.auto is bool
+        && (request.resource.data.enabled || request.resource.data.auto == false);
+      allow delete: if false;
+      match /operations/{operationId} {
+        function owner() { return request.auth != null && request.auth.uid == uid; }
+        function activeDevice() {
+          return get(/databases/$(database)/documents/paymentImportOwners/$(uid)/devices/$(deviceToken)).data.enabled == true;
+        }
+        allow get, list: if owner();
+        allow create: if deviceToken.matches('[a-f0-9]{64}') && operationId.matches('[A-Za-z0-9_-]{16,80}')
+          && activeDevice()
+          && request.resource.data.keys().hasAll(['raw','status'])
+          && request.resource.data.keys().hasOnly(['raw','status'])
+          && request.resource.data.raw is string && request.resource.data.raw.size() > 0
+          && request.resource.data.raw.size() <= 500 && request.resource.data.status == 'pending';
+        allow update: if owner() && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','processedAt'])
+          && request.resource.data.status in ['imported','ignored']
+          && request.resource.data.processedAt == request.time;
+        allow delete: if false;
+      }
+    }
     match /couple_budgets/{roomId} {
       function validBudget() {
         return request.resource.data.keys().hasAll(['payload', 'updatedBy', 'clientId', 'reason', 'updatedAtMs', 'revision', 'serverTime'])

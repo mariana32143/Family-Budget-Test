@@ -347,7 +347,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <p id="welcomeStatus" class="feature-hint" role="status" aria-live="polite"></p>
       <p class="feature-hint">Можно начать без аккаунта. Локальные данные остаются в этом браузере.</p>
       <button id="welcomeShareBtn" type="button" class="feature-button">Поделиться приложением</button>
-      <p class="feature-hint">Версия 1.1.3</p>
+      <p class="feature-hint">Версия 1.2.0</p>
     </div>
   </section>
   <!-- Контейнер всплывающих уведомлений -->
@@ -852,7 +852,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.1.3.</p></div>
+      <div class="feature-card"><h2 class="feature-title">⚙️ Настройки</h2><p class="feature-hint">Оформление, резервные копии, бюджеты, облако и установка приложения. Версия 1.2.0.</p></div>
       <section class="feature-card">
         <h2 class="feature-title">Поделиться приложением</h2>
         <p class="feature-hint">Общая ссылка открывает приветственный экран, не содержит приглашения, ключа комнаты или финансовых данных.</p>
@@ -1034,6 +1034,21 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           <p class="feature-hint">Если фото удалено из расхода, облачный файл пока не удаляется автоматически. Для общего бюджета доступ определяется секретной ссылкой комнаты.</p>
         </div>
       </div>
+
+      <section class="feature-card" id="applePayImportCard">
+        <h2 class="feature-title">💳 Apple Pay · импорт покупок</h2>
+        <p class="feature-hint">Подключите iPhone через «Команды». Телефон отправляет операции в отдельную очередь даже при закрытом сайте. Расходы добавляются при открытом подключённом бюджете.</p>
+        <p id="applePayStatus" class="feature-hint" role="status" aria-live="polite">Подключите бюджет к облаку.</p>
+        <div class="feature-grid">
+          <button type="button" id="applePayConnectBtn" class="feature-button">＋ Подключить iPhone</button>
+          <button type="button" id="applePayRefreshBtn" class="feature-button">↻ Проверить покупки</button>
+        </div>
+        <a class="feature-button" href="https://www.icloud.com/shortcuts/7e51832c52174f44b8613ab10d92a879" target="_blank" rel="noopener noreferrer">Открыть исходную тестовую команду</a>
+        <a class="feature-button" href="https://github.com/mariana32143/Family-Budget-Test/blob/main/docs/apple-pay-setup.md" target="_blank" rel="noopener noreferrer">Инструкция настройки отправки</a>
+        <p class="feature-hint">Исходная команда пока не отправляет покупки. Настройте валюту, дату и POST-запрос по инструкции. Не публикуйте секретный адрес подключения.</p>
+        <div id="applePayDevices" class="space-y-2"></div>
+        <div id="applePayQueue" class="space-y-2"></div>
+      </section>
 
       <!-- Ручной перенос кода вручную -->
       <div class="bg-white rounded-[28px] p-4 sm:p-5 border border-slate-200/70 shadow-xs space-y-3">
@@ -1434,7 +1449,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v42';
+    const CACHE_VERSION = 'budget-preview-pwa-v43';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -2310,6 +2325,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
               <span class="text-base leading-none">${cat.icon}</span>
               <span class="text-sm font-bold text-slate-900 truncate ${bill.paid ? 'paid-title' : ''}">${escapeHtml(bill.title)}</span>
             </div>
+            ${String(bill.id).startsWith('applepay_')?'<div class="text-[11px] text-indigo-600">Apple Pay · импорт</div>':''}
             ${billPhotoRefs(bill).length?`<button type="button" data-action="view-photo" data-id="${escapeHtml(bill.id)}" class="text-xs font-bold text-indigo-700">📎 Фото (${billPhotoRefs(bill).length})</button>`:''}
             ${!compact ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(cat.label)}${bill.oneTime ? ' · Разовый' : ''}${bill.purchaseDate ? ' · ' + escapeHtml(bill.purchaseDate) : ''}</div>` : ''}
           </div>
@@ -2843,6 +2859,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     function renderCloudUi() {
       renderManualSaveButton();
       renderCloudPhotoStatus();
+      renderApplePayAvailability();
       const dot = document.getElementById('cloudStatusDot');
       const textEl = document.getElementById('cloudStatusText');
       const meta = document.getElementById('cloudSyncMeta');
@@ -2943,6 +2960,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       firestoreDocRef = null;
       firestoreDb = null;
       syncSession = null;
+      clearApplePayUi();
       syncConflictInfo = null;
       cloudErrorDetail = '';
       cloudConnectionState = 'offline';
@@ -3017,6 +3035,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         if(remote&&session.baseline&&remote.revision<session.baseline.revision)return;
         if(session.inFlight){if(!session.deferred||!remote||!session.deferred.remote||remote.revision>=session.deferred.remote.revision)session.deferred={remote};return;}
         processServerSnapshot(session,remote);
+        queueApplePayRefresh(session);
         return true;
       }catch(error){
         if(activeCloudSession(session)&&!syncConflictInfo&&Date.now()-(session.lastServerAt||session.startedAt)>30000){
@@ -3086,6 +3105,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       }
       renderCloudUi();
       queueCloudPhotoSync(session);
+      queueApplePayRefresh(session);
     }
     function scheduleCloudPush(reason = 'update') {
       const session = syncSession;
@@ -3152,7 +3172,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
             }
             renderCloudUi();
             if (pendingLocalSync && cloudConnectionState === 'connected') scheduleCloudPush('pending');
-            else queueCloudPhotoSync(session);
+            else {queueCloudPhotoSync(session);queueApplePayRefresh(session);}
           }
         }
         return Boolean(written&&activeCloudSession(session)&&!pendingLocalSync&&!syncConflictInfo&&cloudConnectionState==='connected');
@@ -3197,7 +3217,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         if(!stillActive())return;
         const ref=privateMode?dbSdk.doc(db,'users',settings.uid,'personalBudgets',roomId):dbSdk.doc(db,'couple_budgets',roomId);
         const key = cloudBaselineStorageKey(spaceId, settings.config.projectId, roomId);
-        const session = { sequence, spaceId, ref, db, api: dbSdk, key, privateUid:privateMode?settings.uid:null, baseline: loadCloudBaseline(key), ready: false, inFlight: false, joinOnly: Boolean(settings.joinOnly), startedAt:Date.now(), lastServerAt:0, refreshing:false };
+        const session = { sequence, spaceId, ref, db, api: dbSdk, key, privateUid:privateMode?settings.uid:null, auth, authUid:auth.currentUser.uid, projectId:settings.config.projectId, baseline: loadCloudBaseline(key), ready: false, inFlight: false, joinOnly: Boolean(settings.joinOnly), startedAt:Date.now(), lastServerAt:0, refreshing:false };
         syncSession = session;
         firestoreDocRef = ref;
         firestoreDb = db;
@@ -3347,6 +3367,227 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       return Promise.resolve();
     }
 
+    function parseApplePayAmount(value,currency){
+      let str=String(value||'').trim().replace(/[\u00a0\u202f]/g,' ');
+      const suffix={UAH:'₴',EUR:'€',USD:'$',CZK:'Kč',PLN:'zł',GBP:'£',CHF:'CHF'};
+      for(const mark of [currency,suffix[currency]].filter(Boolean)){
+        if(str.startsWith(mark))str=str.slice(mark.length).trim();
+        if(str.endsWith(mark))str=str.slice(0,-mark.length).trim();
+      }
+      if(!/^(?:\d+|\d{1,3}(?: \d{3})+)(?:[.,]\d{1,2})?$/.test(str))return null;
+      const amount=Number(str.replace(/ /g,'').replace(',','.'));
+      return Number.isFinite(amount)&&amount>0&&amount<=1000000000?normalizeMoney(amount):null;
+    }
+    function parseApplePayRaw(raw){
+      if(typeof raw!=='string'||raw.length>500)return null;
+      const fields=Object.create(null);
+      for(const line of raw.split(/\r?\n/)){
+        const match=line.match(/^(Магазин|Сумма|Валюта|Дата|Тест):\s*(.*)$/u);
+        if(!match)continue;
+        if(Object.prototype.hasOwnProperty.call(fields,match[1]))return null;
+        fields[match[1]]=match[2].trim();
+      }
+      const merchant=fields['Магазин'],currency=String(fields['Валюта']||'').toUpperCase(),date=fields['Дата'];
+      if(!merchant||merchant.length>100||!/^[A-Z]{3}$/.test(currency)||!validPurchaseDate(date))return null;
+      const amount=parseApplePayAmount(fields['Сумма'],currency);
+      if(!amount)return null;
+      return {merchant,amount,currency,date,test:fields['Тест']==='да'};
+    }
+    function applePayCategory(merchant){
+      const name=String(merchant||'').normalize('NFKC').toLowerCase();
+      const groups=[
+        ['food',/(?:^|[^\p{L}\p{N}])(?:атб|atb|lidl|kaufland|tesco|albert|billa|penny|novus|сільпо|silpo|фора|ашан|auchan)(?:$|[^\p{L}\p{N}])/u],
+        ['transport',/(?:^|[^\p{L}\p{N}])(?:wog|okko|bolt|uber|shell|omv|orlen|укрнафта)(?:$|[^\p{L}\p{N}])/u],
+        ['beauty',/(?:^|[^\p{L}\p{N}])(?:eva|watsons|rossmann|dm)(?:$|[^\p{L}\p{N}])/u],
+        ['health',/(?:аптек|dr\.?\s*max|benu|(?:^|\s)анц(?:$|\s))/u],
+        ['pets',/(?:masterzoo|zoohit)/u],['clothing',/(?:sinsay|reserved|zara|h&m|cropp)/u],
+        ['appliances',/(?:comfy|foxtrot|alza|datart)/u],['subscriptions',/(?:netflix|spotify|youtube premium)/u]
+      ];
+      return groups.find(([,rx])=>rx.test(name))?.[0]||'other';
+    }
+    function applePayCanAuto(data,device,budget){
+      return Boolean(data&&!data.test&&device?.enabled&&device.auto&&data.currency===budget.currency&&data.date.slice(0,7)===budget.monthKey&&applePayCategory(data.merchant)!=='other');
+    }
+    async function applePayBillId(token,operationId){
+      const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token+':'+operationId)));
+      return 'applepay_'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    }
+    function applePayReady(session){
+      return Boolean(session&&activeCloudSession(session)&&session.auth?.currentUser?.uid===session.authUid&&navigator.onLine&&session.ready&&session.baseline&&cloudConnectionState==='connected'&&!syncConflictInfo&&!pendingLocalSync&&!session.inFlight);
+    }
+    function applePayDeviceCollection(session){return session.api.collection(session.db,'paymentImportOwners',session.authUid,'devices');}
+    function applePayDeviceMatches(session,data){return data?.kind===(session.privateUid?'personal':'shared')&&data.budgetId===session.ref.id;}
+    function applePayEndpoint(session,token){
+      if(!/^[a-f0-9]{64}$/.test(token)||!session.authUid||!session.projectId)throw Error('INVALID_DEVICE');
+      return 'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(session.projectId)+'/databases/(default)/documents/paymentImportOwners/'+encodeURIComponent(session.authUid)+'/devices/'+token+'/operations';
+    }
+    function clearApplePayUi(){
+      document.getElementById('applePayDevices').replaceChildren();
+      document.getElementById('applePayQueue').replaceChildren();
+      document.getElementById('applePayStatus').textContent='Подключите бюджет к облаку.';
+    }
+    function renderApplePayAvailability(){
+      const session=syncSession,ready=applePayReady(session);
+      document.getElementById('applePayConnectBtn').disabled=!ready||Boolean(session?.applePayBusy);
+      document.getElementById('applePayRefreshBtn').disabled=!ready||Boolean(session?.applePayBusy);
+      if(!ready&&!session?.applePayBusy)document.getElementById('applePayStatus').textContent='Импорт доступен после успешной синхронизации бюджета.';
+    }
+    function applePayButton(label,handler){
+      const btn=document.createElement('button');btn.type='button';btn.className='feature-button';btn.textContent=label;btn.addEventListener('click',handler);return btn;
+    }
+    function applePayHint(value){
+      const el=document.createElement('p');el.className='feature-hint';el.textContent=value;return el;
+    }
+    function applePayRow(title){
+      const el=document.createElement('div');el.className='feature-row';
+      const heading=document.createElement('strong');heading.textContent=title;el.append(heading);return el;
+    }
+    async function copyApplePaySecret(session,token){
+      if(!applePayReady(session))return;
+      try{await navigator.clipboard.writeText(applePayEndpoint(session,token));showToast('Секретный адрес скопирован. Вставьте только в личную команду iPhone.','success');}
+      catch(_){showToast('Не удалось скопировать адрес. Разрешите буфер обмена.','error');}
+    }
+    async function applePayAction(session,fn){
+      if(!applePayReady(session)||session.applePayBusy)return;
+      session.applePayBusy=true;renderApplePayAvailability();
+      try{await fn();}
+      catch(error){if(activeCloudSession(session)){document.getElementById('applePayStatus').textContent='Apple Pay: '+(error.code==='permission-denied'?'нужно опубликовать правила Firestore или проверить доступ.':'операция не подтверждена. Повторите проверку.');showToast('Импорт Apple Pay не подтверждён.','error');}}
+      finally{session.applePayBusy=false;if(activeCloudSession(session))renderApplePayAvailability();}
+    }
+    function connectApplePayDevice(){
+      const session=syncSession;if(!applePayReady(session))return;
+      const label=prompt('Название iPhone (например, Мой iPhone):','Мой iPhone')?.trim().slice(0,60);
+      if(!label)return;
+      applePayAction(session,async()=>{
+        const token=createSecureRoomCode();
+        await session.api.setDoc(session.api.doc(applePayDeviceCollection(session),token),{kind:session.privateUid?'personal':'shared',budgetId:session.ref.id,label,enabled:true,auto:false,createdAt:session.api.serverTimestamp()});
+        if(activeCloudSession(session)){session.applePayHasDevices=true;await readApplePayQueue(session,false);showToast('Подключение создано. Скопируйте секретный адрес в команду.','success');}
+      });
+    }
+    function setApplePayDevice(session,device,patch){
+      applePayAction(session,async()=>{
+        if(!applePayDeviceMatches(session,device.data))throw Error('WRONG_BUDGET');
+        await session.api.updateDoc(device.ref,patch);
+        if(activeCloudSession(session))await readApplePayQueue(session,false);
+      });
+    }
+    async function testApplePayDevice(session,device){
+      await applePayAction(session,async()=>{
+        if(!applePayDeviceMatches(session,device.data)||!device.data.enabled)throw Error('INVALID_DEVICE');
+        const id='test_'+createSecureRoomCode().slice(0,32);
+        const raw='Тест: да\nМагазин: Проверка подключения\nСумма: 1.00\nВалюта: '+state.currency+'\nДата: '+state.monthKey+'-01';
+        const response=await fetch(applePayEndpoint(session,device.ref.id)+'?documentId='+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{raw:{stringValue:raw},status:{stringValue:'pending'}}}),credentials:'omit',referrerPolicy:'no-referrer'});
+        if(!response.ok)throw Error('TEST_FAILED');
+        if(activeCloudSession(session)){await readApplePayQueue(session,false);showToast('Тестовая операция принята. Она не добавится в расходы.','success');}
+      });
+    }
+    function drawApplePayQueue(session,devices,operations){
+      if(!activeCloudSession(session))return;
+      const devEl=document.getElementById('applePayDevices'),opEl=document.getElementById('applePayQueue');
+      devEl.replaceChildren();opEl.replaceChildren();
+      for(const device of devices){
+        const row=applePayRow(device.data.label+(device.data.enabled?' · подключён':' · отключён'));
+        row.append(applePayHint(device.data.auto?'Автоимпорт известных покупок в валюте бюджета включён.':'Режим проверки перед добавлением.'));
+        if(device.data.enabled){
+          row.append(applePayButton('Скопировать секретный адрес',()=>copyApplePaySecret(session,device.ref.id)),
+            applePayButton('Проверить подключение',()=>testApplePayDevice(session,device)),
+            applePayButton(device.data.auto?'Выключить автоимпорт':'Включить автоимпорт',()=>{
+              if(device.data.auto||confirm('Автоматически добавлять известные покупки в валюте бюджета? Уведомление Wallet не гарантирует окончательное списание.'))setApplePayDevice(session,device,{auto:!device.data.auto});
+            }),
+            applePayButton('Отключить устройство',()=>{if(confirm('Отключить этот секретный адрес? Новые операции перестанут поступать.'))setApplePayDevice(session,device,{enabled:false,auto:false});}));
+        }
+        devEl.append(row);
+      }
+      if(!devices.length)devEl.append(applePayHint('Нет подключённых iPhone в этом бюджете для текущего аккаунта.'));
+      for(const op of operations){
+        const data=parseApplePayRaw(op.data.raw);
+        const row=applePayRow(data?(data.test?'🧪 Тест подключения':data.merchant):'Нераспознанная операция');
+        row.append(applePayHint(op.device.data.label+' · '+(data?data.amount.toFixed(2)+' '+data.currency+' · '+data.date:'Проверьте формат данных в команде')));
+        if(data&&!data.test){
+          if(data.date.slice(0,7)!==state.monthKey)row.append(applePayHint('Операция относится к другому месяцу; импорт заблокирован.'));
+          else{
+            const select=document.createElement('select');select.className='feature-button';select.setAttribute('aria-label','Категория расхода');
+            for(const cat of CATEGORIES){const option=document.createElement('option');option.value=cat.id;option.textContent=cat.icon+' '+cat.label;select.append(option);}
+            select.value=applePayCategory(data.merchant);row.append(select);
+            const amount=document.createElement('input');amount.type='number';amount.min='0.01';amount.step='.01';amount.className='feature-button';amount.setAttribute('aria-label','Сумма в валюте бюджета');amount.placeholder='Сумма в '+state.currency;
+            const currency=state.currency,month=state.monthKey;
+            amount.value=data.currency===currency?String(data.amount):'';
+            if(data.currency!==currency)row.append(applePayHint('Другая валюта. Введите фактическую сумму в '+currency+' вручную.'));
+            row.append(amount,applePayButton('Добавить расход',()=>applePayAction(session,async()=>{
+              const amountValue=Number(amount.value);if(!Number.isFinite(amountValue)||moneyCents(amountValue)<=0){showToast('Укажите корректную сумму в валюте бюджета.','error');return;}
+              await importApplePayOperation(session,op,select.value,normalizeMoney(amountValue),currency,month);
+              if(activeCloudSession(session)){await refreshCloudFromServer();await readApplePayQueue(session,false);}
+            })));
+          }
+        }
+        row.append(applePayButton(data?.test?'Убрать тест':'Пропустить операцию',()=>{
+          if(!data?.test&&!confirm('Пропустить эту операцию? Она не будет добавлена в бюджет.'))return;
+          applePayAction(session,async()=>{await session.api.updateDoc(op.ref,{status:'ignored',processedAt:session.api.serverTimestamp()});if(activeCloudSession(session))await readApplePayQueue(session,false);});
+        }));
+        opEl.append(row);
+      }
+      if(!operations.length)opEl.append(applePayHint('Нет новых операций.'));
+      document.getElementById('applePayStatus').textContent='Подключений: '+devices.filter(d=>d.data.enabled).length+' · Ожидают проверки: '+operations.length+'.';
+    }
+    async function importApplePayOperation(session,op,category,amount,currency,month,automatic=false){
+      if(!applePayReady(session)||!CATEGORIES.some(c=>c.id===category)||!moneyCents(amount)||!applePayDeviceMatches(session,op.device.data))throw Error('IMPORT_NOT_READY');
+      const api=session.api,expected=session.baseline,id=await applePayBillId(op.device.ref.id,op.ref.id);
+      return api.runTransaction(session.db,async tx=>{
+        const [budgetSnap,operationSnap,deviceSnap]=await Promise.all([tx.get(session.ref),tx.get(op.ref),tx.get(op.device.ref)]);
+        if(!applePayReady(session)||!budgetSnap.exists()||!operationSnap.exists()||!deviceSnap.exists()||!applePayDeviceMatches(session,deviceSnap.data()))throw Error('IMPORT_SESSION_CHANGED');
+        const record=operationSnap.data();if(record.status!=='pending')return false;
+        const data=parseApplePayRaw(record.raw),remote=budgetSnap.data(),budget=JSON.parse(remote.payload);
+        if(!data||data.test||record.raw!==op.data.raw||remote.revision!==expected.revision||remote.payload!==expected.remotePayload||budget.monthKey!==month||data.date.slice(0,7)!==month||normalizeCurrency(budget.currency)!==currency||!Array.isArray(budget.bills))throw Error('IMPORT_REVIEW_REQUIRED');
+        if(automatic&&!applePayCanAuto(data,deviceSnap.data(),{currency:normalizeCurrency(budget.currency),monthKey:budget.monthKey}))throw Error('AUTO_DISABLED');
+        if(!budget.bills.some(b=>b.id===id)){
+          budget.bills.unshift({id,title:data.merchant,amount,category,paid:true,oneTime:true,purchaseDate:data.date});
+          budget.updatedAt=Date.now();budget.updatedBy='Apple Pay';
+          const payload=JSON.stringify(budget);
+          if(new TextEncoder().encode(payload).length>=850000)throw Error('BUDGET_TOO_LARGE');
+          tx.set(session.ref,{payload,updatedBy:'Apple Pay',clientId,reason:'apple-pay-import',updatedAtMs:Date.now(),revision:remote.revision+1,serverTime:api.serverTimestamp()});
+        }
+        tx.update(op.ref,{status:'imported',processedAt:api.serverTimestamp()});
+        return true;
+      });
+    }
+    async function readApplePayQueue(session,allowAuto){
+      if(!applePayReady(session))return;
+      const api=session.api;
+      const snap=await api.getDocsFromServer(api.query(applePayDeviceCollection(session),api.where('budgetId','==',session.ref.id),api.limit(30)));
+      if(!applePayReady(session))return;
+      const devices=snap.docs.map(ref=>({ref:ref.ref,data:ref.data()})).filter(d=>applePayDeviceMatches(session,d.data));
+      const operations=[];
+      for(const device of devices){
+        if(!applePayReady(session))return;
+        const list=await api.getDocsFromServer(api.query(api.collection(device.ref,'operations'),api.where('status','==','pending'),api.limit(25)));
+        if(!applePayReady(session))return;
+        for(const doc of list.docs)operations.push({ref:doc.ref,data:doc.data(),device});
+      }
+      session.applePayHasDevices=devices.length>0;session.applePayScanned=true;
+      drawApplePayQueue(session,devices,operations);
+      if(allowAuto&&!document.hidden&&!document.querySelector('.sheet-backdrop.open')&&!manualSaveBusy){
+        const op=operations.find(o=>applePayCanAuto(parseApplePayRaw(o.data.raw),o.device.data,state));
+        if(op&&applePayReady(session)){
+          const data=parseApplePayRaw(op.data.raw);
+          if(await importApplePayOperation(session,op,applePayCategory(data.merchant),data.amount,state.currency,state.monthKey,true)){
+            if(activeCloudSession(session)){await refreshCloudFromServer();showToast('Apple Pay: '+data.merchant+' добавлен в расходы.','success');await readApplePayQueue(session,false);}
+          }
+        }
+      }
+    }
+    function queueApplePayRefresh(session,force=false){
+      if(!applePayReady(session)||session.applePayBusy||document.hidden)return;
+      if(!force&&Date.now()-(session.applePayScanAt||0)<60000)return;
+      if(!force&&session.applePayScanned&&!session.applePayHasDevices)return;
+      session.applePayScanAt=Date.now();session.applePayBusy=true;renderApplePayAvailability();
+      readApplePayQueue(session,true).catch(error=>{
+        if(activeCloudSession(session))document.getElementById('applePayStatus').textContent=error.code==='permission-denied'?'Для Apple Pay нужно опубликовать новые правила Firestore.':'Импорт не подтверждён. Нажмите «Проверить покупки».';
+      }).finally(()=>{
+        if(activeCloudSession(session)){
+          session.applePayScanned=true;session.applePayBusy=false;renderApplePayAvailability();
+        }
+      });
+    }
     function copyTextFallback(text, successMsg = 'Скопировано!') {
       try {
         const ta = document.createElement('textarea');
@@ -4480,6 +4721,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       bindExpenseFabScroll();
       document.getElementById('manualSaveBtn').addEventListener('click',manualSaveBudget);
       document.getElementById('syncPurchasePhotosBtn').addEventListener('click',manualSaveBudget);
+      document.getElementById('applePayConnectBtn').addEventListener('click',connectApplePayDevice);
+      document.getElementById('applePayRefreshBtn').addEventListener('click',()=>queueApplePayRefresh(syncSession,true));
       bindGoogleAccount();
       bindWelcomePage();
       document.getElementById('joinBudgetLinkBtn').addEventListener('click',()=>{
@@ -5019,6 +5262,48 @@ service cloud.firestore {
         && request.resource.data.image.size() <= 300000
         && request.resource.data.contentType == 'image/jpeg'
         && request.resource.data.createdAt == request.time;
+    }
+    // Write-only device capability; registration and reading require its owner.
+    match /paymentImportOwners/{uid}/devices/{deviceToken} {
+      function ownsInbox() { return request.auth != null && request.auth.uid == uid; }
+      function validDevice() {
+        let d = request.resource.data;
+        return deviceToken.matches('[a-f0-9]{64}')
+          && d.keys().hasAll(['kind','budgetId','label','enabled','auto','createdAt'])
+          && d.keys().hasOnly(['kind','budgetId','label','enabled','auto','createdAt'])
+          && d.label is string && d.label.size() > 0 && d.label.size() <= 60
+          && d.enabled == true && d.auto == false && d.createdAt == request.time
+          && ((d.kind == 'personal' && request.auth.token.firebase.sign_in_provider == 'google.com'
+            && d.budgetId is string && d.budgetId.matches('[a-f0-9]{64}')
+            && exists(/databases/$(database)/documents/users/$(uid)/personalBudgets/$(d.budgetId)))
+            || (d.kind == 'shared' && d.budgetId is string && d.budgetId.matches('room_[a-f0-9]{64}')
+            && exists(/databases/$(database)/documents/couple_budgets/$(d.budgetId))));
+      }
+      allow get, list: if ownsInbox();
+      allow create: if ownsInbox() && validDevice();
+      allow update: if ownsInbox() && resource.data.enabled == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['enabled','auto'])
+        && request.resource.data.enabled is bool && request.resource.data.auto is bool
+        && (request.resource.data.enabled || request.resource.data.auto == false);
+      allow delete: if false;
+      match /operations/{operationId} {
+        function owner() { return request.auth != null && request.auth.uid == uid; }
+        function activeDevice() {
+          return get(/databases/$(database)/documents/paymentImportOwners/$(uid)/devices/$(deviceToken)).data.enabled == true;
+        }
+        allow get, list: if owner();
+        allow create: if deviceToken.matches('[a-f0-9]{64}') && operationId.matches('[A-Za-z0-9_-]{16,80}')
+          && activeDevice()
+          && request.resource.data.keys().hasAll(['raw','status'])
+          && request.resource.data.keys().hasOnly(['raw','status'])
+          && request.resource.data.raw is string && request.resource.data.raw.size() > 0
+          && request.resource.data.raw.size() <= 500 && request.resource.data.status == 'pending';
+        allow update: if owner() && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','processedAt'])
+          && request.resource.data.status in ['imported','ignored']
+          && request.resource.data.processedAt == request.time;
+        allow delete: if false;
+      }
     }
     match /couple_budgets/{roomId} {
       function validBudget() {
