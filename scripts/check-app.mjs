@@ -766,7 +766,7 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('categoryVisual(cat)'));
   assert.ok(html.includes("document.querySelector('.sheet-backdrop.open,dialog[open]')"));
   assert.ok(html.includes('pendingLocalSync||syncConflictInfo||localSaveFailed'));
-  assert.ok(html.includes("const APP_VERSION='1.6.6'"));
+  assert.ok(html.includes("const APP_VERSION='1.6.7'"));
 }
 
 {
@@ -806,8 +806,8 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('.text-sm {font-size:15px;line-height:1.45}'));
   assert.ok(html.includes('select, textarea {font-size:16px;line-height:1.45}'));
   assert.ok(html.includes('font-size:clamp(11px,3vw,13px)'));
-  assert.ok(html.includes('budget-preview-pwa-v56'));
-  assert.ok(sw.includes('budget-preview-pwa-v56'));
+  assert.ok(html.includes('budget-preview-pwa-v57'));
+  assert.ok(sw.includes('budget-preview-pwa-v57'));
 }
 
 {
@@ -876,4 +876,15 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(rules.includes('&& validImportRaw();'));
   assert.ok(html.includes('BETA_REVIEW_REQUIRED'));
   assert.ok(html.includes('id="androidBetaConnectBtn"'));
+}
+
+{
+  const result=vm.runInNewContext(between('    function betaAccessResult(', '    async function refreshAndroidBetaAccess(')+'\nbetaAccessResult');
+  assert.equal(result(false,undefined),'missing');
+  assert.equal(result(true,true),'allowed');
+  assert.equal(result(true,false),'disabled');
+  assert.equal(result(true,'true'),'invalid');
+  assert.ok(html.includes('id="betaAccessRefreshBtn"'));
+  assert.ok(html.includes("error?.code==='permission-denied'?'permission'"));
+  assert.ok(html.includes('sequence===androidBetaCheckSequence'));
 }
