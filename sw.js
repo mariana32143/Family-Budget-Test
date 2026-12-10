@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-preview-pwa-v49';
+const CACHE_NAME = 'budget-preview-pwa-v50';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
@@ -11,11 +11,15 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
+  if (url.pathname === new URL('version.json', self.registration.scope).pathname) {
+    event.respondWith(fetch(request, {cache:'no-store'}));
+    return;
+  }
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     if (request.mode === 'navigate') {
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, {cache:'no-store'});
         if (response.ok) await cache.put('./index.html', response.clone());
         return response;
       } catch (_) {

@@ -751,3 +751,20 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('id="dashboardApplePayBtn"'));
   assert.ok(html.includes('id="expenseUndoBar"'));
 }
+
+{
+  const newer=vm.runInNewContext(between('    function isNewerAppVersion(', '    function renderAppUpdate(')+'\nisNewerAppVersion');
+  assert.equal(newer('1.10.0','1.6.0'),true);
+  assert.equal(newer('1.6.0','1.6.0'),false);
+  assert.equal(newer('1.5.99','1.6.0'),false);
+  assert.equal(newer('2.0.0','1.6.0'),true);
+  assert.equal(newer('bad','1.6.0'),false);
+  assert.ok(html.includes('id="onboardingDialog"'));
+  assert.ok(html.includes('id="settings-help"'));
+  assert.ok(html.includes('id="desktopSettingsBtn"'));
+  assert.ok(html.includes('id="appUpdateBanner"'));
+  assert.ok(html.includes('categoryVisual(cat)'));
+  assert.ok(html.includes("document.querySelector('.sheet-backdrop.open,dialog[open]')"));
+  assert.ok(html.includes('pendingLocalSync||syncConflictInfo||localSaveFailed'));
+  assert.ok(html.includes("const APP_VERSION='1.6.0'"));
+}
