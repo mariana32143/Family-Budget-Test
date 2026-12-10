@@ -200,6 +200,36 @@
     }
 
     .nav-tab-btn .nav-pill { max-width: 90%; }
+    .dashboard-actions {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .dashboard-actions button {min-height:48px;font-weight:800}
+    .dashboard-actions .income-action {background:#e1f6ed;color:#08734d;border:1px solid #a4dfc4}
+    html[data-theme="dark"] .dashboard-actions .income-action {background:#18392f;color:#a7f3d0;border-color:#316b53}
+    .dashboard-actions .expense-action {background:var(--accent,#5438dc);color:white}
+    .dashboard-details > summary,.expense-filter-details > summary,.expense-photo-details > summary {cursor:pointer;font-size:13px;font-weight:750;padding:10px 0;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .dashboard-details > summary::-webkit-details-marker,.expense-filter-details > summary::-webkit-details-marker,.expense-photo-details > summary::-webkit-details-marker {display:none}
+    .dashboard-details > summary::after,.expense-filter-details > summary::after,.expense-photo-details > summary::after {content:'⌄';font-size:18px;flex:none}
+    .dashboard-details[open] > summary::after,.expense-filter-details[open] > summary::after,.expense-photo-details[open] > summary::after {transform:rotate(180deg)}
+    .dashboard-details:not([open]) > :not(summary),.expense-filter-details:not([open]) > :not(summary),.expense-photo-details:not([open]) > :not(summary) {display:none!important}
+    .dashboard-details > summary:focus-visible,.expense-filter-details > summary:focus-visible,.expense-photo-details > summary:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+    .bill-card {position:relative;min-width:0}
+    .bill-card .bill-open {display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;min-width:0;text-align:left;padding:4px 0;min-height:44px}
+    .bill-card .bill-name {overflow-wrap:anywhere}
+    .bill-card .bill-amount {flex:none;max-width:45%;overflow-wrap:anywhere;text-align:right}
+    .bill-card .bill-status {font-size:11px;font-weight:600}
+    .bill-card .bill-pay {min-width:34px;min-height:34px}
+    .expense-kind {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .expense-kind button {min-height:44px}
+    .expense-kind button[aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-2px}
+    .expense-photo-details {margin:0}
+    .expense-date-group {font-size:12px;font-weight:750;opacity:.78;padding:10px 4px 2px}
+    @media(min-width:1000px) and (pointer:fine){
+      body[data-landing="false"] > main {max-width:1120px!important;padding-left:24px;padding-right:24px}
+      #tab-overview:not(.hidden) {display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px}
+      #tab-overview > * {margin-top:0!important;min-width:0}
+      #heroBalanceCard,.dashboard-actions,#dashboardDraftBtn {grid-column:1/-1}
+      #tab-statistics:not(.hidden),#tab-goals:not(.hidden),#tab-history:not(.hidden),#tab-cloud:not(.hidden),#tab-bills:not(.hidden){max-width:850px;margin-left:auto;margin-right:auto}
+    }
+    #dashboardDraftBtn[hidden],#deleteExpenseFromFormBtn[hidden]{display:none!important}
     .nav-tab-btn {
       min-width: 0;
       width: 100%;
@@ -383,7 +413,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <p class="feature-hint">Можно начать без аккаунта. Локальные данные остаются в этом браузере.</p>
       <button id="welcomeShareBtn" type="button" class="feature-button">Поделиться приложением</button>
       <button id="welcomeInstallBtn" type="button" class="feature-button">📱 Как установить приложение</button>
-      <p class="feature-hint">Версия 1.2.2</p>
+      <p class="feature-hint">Версия 1.3.0</p>
     </div>
   </section>
   <dialog id="welcomeInstallDialog" class="feature-card" aria-labelledby="welcomeInstallTitle">
@@ -475,7 +505,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <div id="heroBalanceCard" class="rounded-[30px] p-5 sm:p-6 bg-gradient-to-br from-[#5438dc] via-[#4b2fd6] to-[#6828d9] text-white shadow-lg shadow-indigo-900/15 transition-all">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] sm:text-xs font-bold tracking-wider uppercase text-indigo-100/95">
-            СВОБОДНЫЕ ДЕНЬГИ (ПОСЛЕ ВСЕХ СЧЕТОВ)
+            ОСТАНЕТСЯ ПОСЛЕ ВСЕХ РАСХОДОВ
           </span>
           <span id="heroBadge" class="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-bold shrink-0">В бюджете ✨</span>
         </div>
@@ -484,18 +514,23 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 
         <div class="grid grid-cols-2 gap-4 mt-6 pt-4 border-t border-white/15">
           <div>
-            <div class="text-xs font-bold text-white/95">Сейчас на руках</div>
+            <div class="text-xs font-bold text-white/95">Доступно сейчас</div>
             <div class="text-[11px] text-indigo-200/80">(Доход − Оплачено)</div>
             <div id="statCashOnHand" class="text-xl sm:text-2xl font-extrabold mt-1 break-words">0 ₴</div>
           </div>
           <div>
-            <div id="heroTotalIncomeTitle" class="text-xs font-bold text-white/95">Заработали вместе</div>
-            <div class="text-[11px] text-indigo-200/80">Общий бюджет месяца</div>
+            <div id="heroTotalIncomeTitle" class="text-xs font-bold text-white/95">Доход за месяц</div>
+            <div class="text-[11px] text-indigo-200/80">Все поступления за месяц</div>
             <div id="statTotalIncome" class="text-xl sm:text-2xl font-extrabold mt-1 break-words">0 ₴</div>
           </div>
         </div>
       </div>
 
+      <div class="dashboard-actions">
+        <button type="button" id="openAddExtraIncomeBtn" class="feature-button income-action">＋ Доход</button>
+        <button type="button" id="dashboardAddExpenseBtn" class="feature-button primary expense-action">＋ Расход</button>
+      </div>
+      <button type="button" id="dashboardDraftBtn" class="feature-button w-full" hidden>Продолжить черновик расхода →</button>
       <!-- Карточка доходов (поддерживает совместный и личный режим + доп. доходы) -->
       <div class="bg-white rounded-[28px] p-4 sm:p-5 border border-slate-200/70 shadow-xs space-y-4">
         <div class="flex items-start justify-between gap-2">
@@ -503,16 +538,12 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
             <h2 id="incomeSectionTitle" class="text-base font-extrabold text-slate-900 flex items-center gap-1.5"><span>💰</span><span>Наш заработок</span></h2>
             <p id="incomeSectionHint" class="text-xs text-slate-500 mt-0.5">Нажмите на имя, чтобы вписать ваши имена</p>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" id="quickCreateSpaceOverviewBtn" class="ripple-btn px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">
-              + Бюджет
-            </button>
-            <button type="button" id="openSpacesFromIncomeBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">
-              👥 Все
-            </button>
-          </div>
+          <strong id="dashboardIncomeTotal" class="text-sm text-emerald-700 shrink-0">0 ₴</strong>
         </div>
 
+        <details class="dashboard-details" id="baseIncomeDetails">
+          <summary>Основной доход (ручной ввод) <span id="dashboardBaseIncome" class="feature-hint"></span></summary>
+          <p class="feature-hint">Здесь учитываются только суммы, которые не внесены отдельными поступлениями ниже.</p>
         <!-- Переключатель Раздельно / Общая сумма -->
         <div id="incomeModeSwitchWrap" class="grid grid-cols-2 bg-[#f1f3f9] p-1 rounded-2xl text-xs font-bold">
           <button type="button" id="modeSplitBtn" class="py-2 rounded-xl bg-white text-slate-900 shadow-xs transition">
@@ -559,6 +590,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           </div>
         </div>
 
+        </details>
         <!-- Дополнительные доходы (подарки, помощь от мамы и др.) -->
         <div class="pt-3 border-t border-slate-100 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -570,12 +602,10 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
               </div>
               <p class="text-[11px] text-slate-400 mt-0.5">Зарплата частями, аванс, подарки, премии</p>
             </div>
-            <button type="button" id="openAddExtraIncomeBtn" class="ripple-btn shrink-0 px-3 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-xs font-bold">
-              + Доход
-            </button>
+
           </div>
 
-          <p class="feature-hint">Вносите каждую выплату отдельно. Суммы выше оставьте только для дохода, который не записан здесь.</p>
+          <p class="feature-hint">Добавляйте каждую выплату через «+ Доход». Не дублируйте суммы в ручном доходе.</p>
           <div id="extraIncomeList" class="space-y-2"><div class="text-xs text-slate-400 py-1">Пока нет отдельных поступлений в этом месяце</div></div>
         </div>
       </div>
@@ -619,11 +649,11 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <div class="bg-white rounded-[28px] p-4 sm:p-5 border border-slate-200/70 shadow-xs space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-extrabold text-slate-900">📋 Расходы и счета</h2>
-            <p class="text-xs text-slate-500">Нажмите на галочку, чтобы отметить оплату</p>
+            <h2 class="text-base font-extrabold text-slate-900">Предстоящие платежи</h2>
+            <p class="text-xs text-slate-500">Неоплаченные расходы текущего месяца</p>
           </div>
           <button type="button" id="jumpToBillsTabBtn" class="text-xs font-bold text-indigo-600 hover:text-indigo-700 px-3 py-1.5 rounded-xl bg-indigo-50">
-            Все счета →
+            Все расходы →
           </button>
         </div>
 
@@ -721,13 +751,14 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         </div>
       </div>
       </div>
+      <div class="feature-card"><div class="feature-between"><h2 class="feature-title">Последние оплаченные расходы</h2><button type="button" id="dashboardRecentBtn" class="feature-button">Все →</button></div><div id="dashboardRecentList" class="space-y-2"></div></div>
     </section>
 
     <!-- ВКЛАДКА 2: ВСЕ СЧЕТА -->
     <section id="tab-bills" class="hidden space-y-4">
       <div class="bg-white rounded-[28px] p-4 border border-slate-200/70 shadow-xs space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-base font-extrabold text-slate-900">Все статьи расходов</h2>
+          <h2 class="text-base font-extrabold text-slate-900">Расходы за месяц</h2>
           <button type="button" id="openAddExpenseFromTabBtn" class="ripple-btn px-3.5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
             + Добавить расход
           </button>
@@ -746,14 +777,14 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         </div>
 
         <input id="expenseSearchInput" type="search" placeholder="Поиск по названию расхода…" aria-label="Поиск расходов" class="feature-control">
-        <div class="feature-grid">
+        <details class="expense-filter-details" id="expenseFilterDetails"><summary>Категории и сортировка</summary><div class="space-y-2"><div class="feature-grid">
           <select id="expenseTypeFilter" class="feature-control" aria-label="Тип расхода"><option value="all">Все типы</option><option value="regular">Регулярные</option><option value="oneTime">Разовые</option></select>
-          <select id="expenseSortSelect" class="feature-control" aria-label="Сортировка"><option value="default">По добавлению</option><option value="amountDesc">Сначала дорогие</option><option value="amountAsc">Сначала дешёвые</option><option value="dateDesc">По дате покупки</option><option value="name">По названию</option></select>
+          <select id="expenseSortSelect" class="feature-control" aria-label="Сортировка"><option value="default">По добавлению</option><option value="amountDesc">Сначала дорогие</option><option value="amountAsc">Сначала дешёвые</option><option value="dateDesc" selected>По дате покупки</option><option value="name">По названию</option></select>
         </div>
-        <p id="expenseFilterSummary" class="feature-hint" aria-live="polite"></p>
         <div>
           <select id="categoryFilterSelect" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-500"><option value="all">Все категории</option><option value="housing">🏠 Жильё и коммуналку</option><option value="credit_debt">🏦 Кредиты / Долги</option><option value="food">🛒 Продукты и еда</option><option value="transport">🚕 Транспорт и авто</option><option value="subscriptions">📱 Связь и подписки</option><option value="health">💊 Здоровье и аптека</option><option value="leisure">🎉 Свидания и отдых</option><option value="clothing">👕 Одежда и обувь</option><option value="furniture">🛋️ Мебель и интерьер</option><option value="appliances">🔌 Бытовая техника и электроника</option><option value="household">🧹 Товары для дома и быта</option><option value="beauty">🧴 Красота и уход</option><option value="repair">🛠️ Ремонт и строительство</option><option value="education">📚 Образование</option><option value="pets">🐾 Домашние животные</option><option value="gifts">🎁 Подарки и праздники</option><option value="travel">✈️ Путешествия</option><option value="children">🧸 Дети</option><option value="sports">🏋️ Спорт и фитнес</option><option value="tobacco">🚬 Сигареты и табак</option><option value="alcohol">🍷 Алкоголь</option><option value="gambling">🎲 Азартные игры и ставки</option><option value="other_habits">⚠️ Другие вредные привычки</option><option value="unexpected">🚨 Непредвиденные расходы</option><option value="other">📦 Другое</option></select>
         </div>
+        </div></details><p id="expenseFilterSummary" class="feature-hint" aria-live="polite"></p>
       </div>
 
       <div id="fullBillsList" class="space-y-2.5">
@@ -905,7 +936,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card settings-heading"><h2 class="feature-title">Настройки</h2><p class="feature-hint">Выберите раздел, чтобы открыть настройки. Версия 1.2.2.</p></div>
+      <div class="feature-card settings-heading"><h2 class="feature-title">Настройки</h2><p class="feature-hint">Выберите раздел, чтобы открыть настройки. Версия 1.3.0.</p></div>
       <details class="feature-card settings-disclosure" id="settings-account">
         <summary><span class="settings-icon" aria-hidden="true">👤</span><span class="settings-label">Аккаунт Google</span><span class="settings-chevron" aria-hidden="true"></span></summary>
         <div class="settings-content">
@@ -1205,7 +1236,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
           </svg>
         </span>
-        <span class="nav-label text-[11px] font-bold mt-0.5 text-indigo-950">Обзор</span>
+        <span class="nav-label text-[11px] font-bold mt-0.5 text-indigo-950">Главная</span>
       </button>
 
       <button type="button" data-tab="bills" class="nav-tab-btn flex flex-col items-center py-1 text-center">
@@ -1215,9 +1246,12 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           </svg>
           <span id="unpaidNavBadge" class="absolute -top-0.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-extrabold flex items-center justify-center">4</span>
         </span>
-        <span class="nav-label text-[11px] font-bold text-slate-500 mt-0.5">Счета</span>
+        <span class="nav-label text-[11px] font-bold text-slate-500 mt-0.5">Расходы</span>
       </button>
 
+
+      <button type="button" data-tab="statistics" class="nav-tab-btn flex flex-col items-center py-1 text-center"><span class="nav-pill relative w-16 h-8 rounded-full flex items-center justify-center transition text-slate-500"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M8 16v-4m5 4V8m5 8V5"/></svg></span><span class="nav-label text-[11px] font-bold mt-0.5 text-slate-500">Статистика</span></button>
+      <button type="button" data-tab="goals" class="nav-tab-btn flex flex-col items-center py-1 text-center"><span class="nav-pill relative w-16 h-8 rounded-full flex items-center justify-center transition text-slate-500"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></span><span class="nav-label text-[11px] font-bold mt-0.5 text-slate-500">Цели</span></button>
       <button type="button" data-tab="history" class="nav-tab-btn flex flex-col items-center py-1 text-center">
         <span class="nav-pill relative w-14 h-8 rounded-full flex items-center justify-center transition text-slate-500">
           <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1227,8 +1261,6 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         <span class="nav-label text-[10px] font-bold mt-0.5 text-slate-500">История</span>
       </button>
 
-      <button type="button" data-tab="statistics" class="nav-tab-btn flex flex-col items-center py-1 text-center"><span class="nav-pill relative w-16 h-8 rounded-full flex items-center justify-center transition text-slate-500"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M8 16v-4m5 4V8m5 8V5"/></svg></span><span class="nav-label text-[11px] font-bold mt-0.5 text-slate-500">Статистика</span></button>
-      <button type="button" data-tab="goals" class="nav-tab-btn flex flex-col items-center py-1 text-center"><span class="nav-pill relative w-16 h-8 rounded-full flex items-center justify-center transition text-slate-500"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></span><span class="nav-label text-[11px] font-bold mt-0.5 text-slate-500">Цели</span></button>
     </div>
   </nav>
 
@@ -1314,6 +1346,10 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 
       <form id="expenseForm" class="space-y-3.5">
         <input type="hidden" id="editingExpenseId">
+        <div class="expense-kind" aria-label="Тип расхода">
+          <button type="button" id="expensePurchaseKind" class="feature-button" aria-pressed="false">Покупка</button>
+          <button type="button" id="expenseRegularKind" class="feature-button" aria-pressed="false">Регулярный платёж</button>
+        </div>
 
         <div>
           <label for="expenseTitleInput" class="block text-xs font-bold text-slate-700 mb-1">Название расхода</label>
@@ -1340,8 +1376,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           <label for="expensePurchaseDateInput" class="block text-xs font-bold text-slate-700 mb-1">Дата покупки (необязательно)</label>
           <input type="date" id="expensePurchaseDateInput" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm">
         </div>
-        <section class="feature-row">
-          <strong>📎 Фото покупки / чека <span id="expensePhotoCount" class="feature-hint">0 / 10</span></strong>
+        <details id="expensePhotoDetails" class="feature-row expense-photo-details">
+          <summary>📎 Фото покупки / чека <span id="expensePhotoCount" class="feature-hint">0 / 10</span></summary>
           <p class="feature-hint">До 10 фотографий на покупку. Снимайте длинный чек по частям или выберите несколько фото из галереи. Для подключённого бюджета фото отправляются в облако после синхронизации. В JSON-копию изображения не входят.</p>
           <div class="feature-grid">
             <button type="button" id="expensePhotoCameraBtn" class="feature-button">📷 Добавить снимок</button>
@@ -1351,16 +1387,17 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           <div id="expensePhotoGrid" class="purchase-photo-grid" aria-label="Прикреплённые фото"></div>
           <p id="expensePhotoStatus" class="feature-hint" role="status" aria-live="polite"></p>
           <p id="expenseDraftStatus" class="feature-hint" role="status" aria-live="polite"></p>
-          <button id="keepExpenseDraftBtn" type="button" class="feature-button">Сохранить черновик и закрыть</button>
-        </section>
+        </details>
         <label class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200/80 cursor-pointer">
           <input type="checkbox" id="expensePaidCheckbox" class="w-5 h-5 rounded accent-emerald-600">
-          <span class="text-sm font-bold text-slate-800">Уже оплачено в этом месяце</span>
+          <span class="text-sm font-bold text-slate-800">Уже оплачено</span>
         </label>
 
         <button type="submit" class="ripple-btn w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md">
           Сохранить расход
         </button>
+        <button id="keepExpenseDraftBtn" type="button" class="feature-button w-full">Сохранить черновик и закрыть</button>
+        <button id="deleteExpenseFromFormBtn" type="button" class="feature-button w-full feature-negative" hidden>Удалить расход</button>
       </form>
     </div>
   </div>
@@ -1543,7 +1580,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v46';
+    const CACHE_VERSION = 'budget-preview-pwa-v47';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -2003,7 +2040,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     let activeTab = 'overview';
     let statusFilter = 'all';
     let categoryFilter = 'all';
-    let expenseQuery = '', expenseTypeFilter = 'all', expenseSort = 'default';
+    let expenseQuery = '', expenseTypeFilter = 'all', expenseSort = 'dateDesc';
     let selectedNewSpaceType = 'personal';
     let deferredInstallPrompt = null;
     let unsubscribeFirestore = null;
@@ -2401,51 +2438,27 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     }
 
     function renderBillRow(bill, compact = false) {
-      const cat = getCategoryMeta(bill.category);
+      const cat=getCategoryMeta(bill.category),id=escapeHtml(bill.id),photos=billPhotoRefs(bill).length;
       return `
-        <div data-bill-id="${escapeHtml(bill.id)}" class="bill-card flex items-center justify-between gap-2.5 p-3 rounded-2xl border border-slate-200/80 bg-white transition ${bill.paid ? 'paid-row' : ''}">
-          <button
-            type="button"
-            data-action="toggle-paid"
-            data-id="${escapeHtml(bill.id)}"
-            class="ripple-btn w-7 h-7 rounded-xl border-2 flex items-center justify-center shrink-0 transition ${bill.paid ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white text-transparent'}"
-            aria-label="Отметить оплату"
-          >
-            ✓
-          </button>
-
+        <div data-bill-id="${id}" class="bill-card flex items-center gap-2.5 p-3 rounded-2xl border border-slate-200/80 bg-white transition ${bill.paid?'paid-row':''}">
+          <button type="button" data-action="toggle-paid" data-id="${id}" class="bill-pay ripple-btn rounded-xl border-2 flex items-center justify-center shrink-0 ${bill.paid?'bg-emerald-600 border-emerald-600 text-white':'border-slate-300 bg-white text-slate-500'}" aria-pressed="${Boolean(bill.paid)}" aria-label="${bill.paid?'Отметить как неоплаченное':'Отметить оплату'}">${bill.paid?'✓':'○'}</button>
           <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="text-base leading-none">${cat.icon}</span>
-              <span class="text-sm font-bold text-slate-900 truncate ${bill.paid ? 'paid-title' : ''}">${escapeHtml(bill.title)}</span>
-            </div>
-            ${String(bill.id).startsWith('applepay_')?'<div class="text-[11px] text-indigo-600">Apple Pay · импорт</div>':''}
-            ${billPhotoRefs(bill).length?`<button type="button" data-action="view-photo" data-id="${escapeHtml(bill.id)}" class="text-xs font-bold text-indigo-700">📎 Фото (${billPhotoRefs(bill).length})</button>`:''}
-            ${!compact ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(cat.label)}${bill.oneTime ? ' · Разовый' : ''}${bill.purchaseDate ? ' · ' + escapeHtml(bill.purchaseDate) : ''}</div>` : ''}
-          </div>
-
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              data-action="edit-bill"
-              data-id="${escapeHtml(bill.id)}"
-              class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs sm:text-sm font-extrabold"
-              title="Изменить расход"
-            >
-              ${formatMoney(bill.amount)}
+            <button type="button" data-action="edit-bill" data-id="${id}" class="bill-open">
+              <span class="min-w-0"><span class="block text-sm font-bold text-slate-900 bill-name">${escapeHtml(cat.icon)} ${escapeHtml(bill.title)}</span><span class="block bill-status ${bill.paid?'text-emerald-700':'text-amber-700'}">${bill.paid?'Оплачено':'Ожидает оплаты'}${bill.oneTime?'':' · Регулярный'} </span>${compact?'':`<span class="block text-xs text-slate-500">${escapeHtml(cat.label)}${bill.purchaseDate?' · '+escapeHtml(bill.purchaseDate):''}</span>`}</span>
+              <span class="bill-amount text-sm font-extrabold text-slate-900">${formatMoney(bill.amount)} ›</span>
             </button>
-            <button
-              type="button"
-              data-action="delete-bill"
-              data-id="${escapeHtml(bill.id)}"
-              class="w-7 h-7 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs font-bold"
-              title="Удалить расход"
-            >
-              🗑
-            </button>
+            ${String(bill.id).startsWith('applepay_')?'<span class="text-xs text-indigo-600">Apple Pay · </span>':''}
+            ${photos?`<button type="button" data-action="view-photo" data-id="${id}" class="text-xs font-bold text-indigo-700">📎 Фото (${photos})</button>`:''}
           </div>
-        </div>
-      `;
+        </div>`;
+    }
+    function renderGroupedExpenses(bills,groupByDate){
+      let group=null;
+      return bills.map(bill=>{
+        const date=validPurchaseDate(bill.purchaseDate)||'Без даты';
+        const heading=groupByDate&&date!==group?`<h3 class="expense-date-group">${escapeHtml(date==='Без даты'?date:new Date(date+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}))}</h3>`:'';
+        group=date;return heading+renderBillRow(bill,false);
+      }).join('');
     }
 
     function renderSpacesList(targetElId) {
@@ -2516,13 +2529,13 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('currencySettingsHint').textContent='Выберите валюту: можно пересчитать все суммы по актуальному справочному курсу или оставить числа прежними. В общем бюджете изменение синхронизируется.';
 
       const isPersonal = state.type === 'personal';
-      document.getElementById('heroTotalIncomeTitle').textContent = isPersonal ? 'Мой доход за месяц' : 'Заработали вместе';
+      document.getElementById('heroTotalIncomeTitle').textContent = 'Доход за месяц';
       document.getElementById('incomeSectionTitle').innerHTML = isPersonal
-        ? `<span>💰</span><span>Мой заработок</span>`
-        : `<span>💰</span><span>Наш заработок</span>`;
+        ? `<span>💰</span><span>Доходы</span>`
+        : `<span>💰</span><span>Доходы</span>`;
       document.getElementById('incomeSectionHint').textContent = isPersonal
-        ? 'Личный бюджет • нажмите на имя, чтобы изменить'
-        : 'Нажмите на имя, чтобы вписать ваши имена';
+        ? 'Все поступления личного бюджета'
+        : 'Все поступления общего бюджета';
 
       // Режим дохода
       document.getElementById('incomeModeSwitchWrap').classList.toggle('hidden', isPersonal);
@@ -2598,6 +2611,9 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       // Расчёты по счетам и балансу
       const { totalIncome, totalBills, paidBills, unpaidBills, cashOnHand, projectedLeft } = budgetTotals(state);
 
+      document.getElementById('dashboardIncomeTotal').textContent=formatMoney(totalIncome);
+      document.getElementById('dashboardBaseIncome').textContent=formatMoney(getBaseIncome());
+      document.getElementById('dashboardDraftBtn').hidden=!readExpenseDraft();
       document.getElementById('statTotalIncome').textContent = formatMoney(totalIncome);
       document.getElementById('statCashOnHand').textContent = formatMoney(cashOnHand);
       document.getElementById('statProjectedLeft').textContent = formatMoney(projectedLeft);
@@ -2642,15 +2658,16 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         overviewListEl.innerHTML = emptyHtml;
         fullListEl.innerHTML = emptyHtml;
       } else {
-        overviewListEl.innerHTML = state.bills.slice(0, 6).map(b => renderBillRow(b, true)).join('');
+        overviewListEl.innerHTML = state.bills.filter(b=>!b.paid).slice(0,5).map(b=>renderBillRow(b,true)).join('')||'<p class="feature-hint">Нет неоплаченных расходов.</p>';
 
         const filtered = selectExpenses(state.bills, {status: statusFilter, category: categoryFilter, type: expenseTypeFilter, query: expenseQuery, sort: expenseSort});
 
         fullListEl.innerHTML = filtered.length
-          ? filtered.map(b => renderBillRow(b, false)).join('')
+          ? renderGroupedExpenses(filtered,expenseSort==='dateDesc')
           : `<div class="bg-white rounded-3xl p-6 text-center text-xs text-slate-400 border border-slate-200/80">По выбранному фильтру счетов нет</div>`;
       }
 
+      document.getElementById('dashboardRecentList').innerHTML=state.bills.filter(b=>b.paid).map((b,i)=>({b,i})).sort((a,b)=>String(b.b.purchaseDate||'').localeCompare(String(a.b.purchaseDate||''))||a.i-b.i).slice(0,5).map(({b})=>renderBillRow(b,true)).join('')||'<p class="feature-hint">Пока нет оплаченных расходов.</p>';
       const visibleBills = selectExpenses(state.bills, {status: statusFilter, category: categoryFilter, type: expenseTypeFilter, query: expenseQuery, sort: expenseSort});
       document.getElementById('expenseFilterSummary').textContent = 'Найдено: ' + visibleBills.length + ' из ' + state.bills.length + ' · ' + formatMoney(sumMoney(visibleBills));
       renderSpacesList('spacesListContainer');
@@ -3966,7 +3983,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(!expensePhotoCurrent(session)||session.loading||session.saving)return;
       if(!saveExpenseDraft(session)){showToast('Не удалось сохранить черновик. Не закрывайте форму.','error');return;}
       closePurchaseCamera();closeSheet(document.getElementById('expenseSheetBackdrop'));resetExpensePhoto();
-      showToast('Черновик сохранён. Нажмите «+ Расход», чтобы продолжить новый расход, или откройте редактируемую покупку.','success');
+      document.getElementById('dashboardDraftBtn').hidden=false;
+      showToast('Черновик сохранён. Продолжить можно на главной.','success');
     }
     function restoreExpenseDraft(){
       if(document.body.dataset.landing!=='false'||temporaryWelcomeBudgets.has(state)||expensePhotoSession||document.querySelector('.sheet-backdrop.open'))return false;
@@ -3980,6 +3998,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(session&&expensePhotoCurrent(session)&&!confirm('Закрыть расход без сохранения? Введённые данные и новые фото будут отброшены.'))return;
       clearExpenseDraft(session);closePurchaseCamera();
       closeSheet(document.getElementById('expenseSheetBackdrop'));resetExpensePhoto();
+      document.getElementById('dashboardDraftBtn').hidden=!readExpenseDraft();
     }
     function closePurchaseCamera(){
       purchaseCameraSequence++;
@@ -4070,10 +4089,12 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       resetExpensePhoto();
       const session={scope:purchasePhotoScope(),month:state.monthKey,currency:normalizeCurrency(state.currency),billId:bill?.id||'',newId:draft?.newId||'bill_'+Date.now()+'_'+createSecureRoomCode().slice(0,8),original:draft?draft.original:bill?JSON.stringify(bill):null,items:(draft?draft.items:billPhotoRefs(bill).map(ref=>({ref,isNew:false}))).map(item=>({...item,blob:null,loading:true})),loading:Boolean(draft?.items.some(item=>item.isNew)),saving:false};
       expensePhotoSession=session;
+      document.getElementById('expensePhotoDetails').open=session.items.length>0;
       if(draft){
         for(const id of expenseDraftFieldIds){const el=document.getElementById(id),value=draft.fields[id];if(el.type==='checkbox')el.checked=Boolean(value);else if(typeof value==='string')el.value=value;}
         document.getElementById('expenseDraftStatus').textContent='Черновик восстановлен с устройства. Проверьте данные и продолжайте добавлять фото.';
       }
+      renderExpenseKind();
       document.querySelector('#expenseForm button[type="submit"]').disabled=session.loading;
       renderExpensePhotos(session);
       saveExpenseDraft(session);
@@ -4172,6 +4193,23 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(cloudSettings)return;
       purchasePhotoOperation(scope,ref,'delete').catch(()=>{});
     }
+    function defaultPurchaseDate(month,now=new Date()){
+      const local=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+      return local.slice(0,7)===month?local:'';
+    }
+    function renderExpenseKind(){
+      const oneTime=document.getElementById('expenseOneTimeCheckbox').checked;
+      document.getElementById('expensePurchaseKind').setAttribute('aria-pressed',String(oneTime));
+      document.getElementById('expenseRegularKind').setAttribute('aria-pressed',String(!oneTime));
+    }
+    function chooseExpenseKind(purchase){
+      if(expensePhotoSession?.saving)return;
+      const oneTime=document.getElementById('expenseOneTimeCheckbox'),paid=document.getElementById('expensePaidCheckbox'),date=document.getElementById('expensePurchaseDateInput');
+      if(!purchase&&isGoalCategory(document.getElementById('expenseCategorySelect').value)){showToast('Пополнение цели — разовая операция.','info');return;}
+      oneTime.checked=purchase;paid.checked=purchase;
+      if(purchase&&!date.value)date.value=defaultPurchaseDate(state.monthKey);
+      renderExpenseKind();saveExpenseDraft();
+    }
     function openExpenseModal(billId = null,draft=null) {
       accountRestoreAllowed=false;
       const saved=draft||readExpenseDraft();
@@ -4209,12 +4247,13 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         idInput.value = '';
         nameInput.value = '';
         amountInput.value = '';
-        catSelect.value = 'housing';
-        paidCheckbox.checked = false;
-        oneTimeCheckbox.checked = false;
-        dateInput.value = '';
+        catSelect.value = 'other';
+        paidCheckbox.checked = true;
+        oneTimeCheckbox.checked = true;
+        dateInput.value = defaultPurchaseDate(state.monthKey);
       }
 
+      document.getElementById('deleteExpenseFromFormBtn').hidden=!billId;
       openSheet(sheet);
       startExpensePhoto(billId?state.bills.find(b=>b.id===billId):null,draft);
     }
@@ -4896,18 +4935,6 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         renderSpacesList('spacesListContainer');
         openSheet(spacesSheet);
       });
-      document.getElementById('openSpacesFromIncomeBtn').addEventListener('click', () => {
-        renderSpacesList('spacesListContainer');
-        openSheet(spacesSheet);
-      });
-      document.getElementById('quickCreateSpaceOverviewBtn').addEventListener('click', () => {
-        renderSpacesList('spacesListContainer');
-        openSheet(spacesSheet);
-        setTimeout(() => {
-          const input = document.getElementById('newSpaceNameInput');
-          if (input) input.focus();
-        }, 120);
-      });
       document.getElementById('openCreateSpaceFromCloudBtn').addEventListener('click', () => {
         renderSpacesList('spacesListContainer');
         openSheet(spacesSheet);
@@ -5097,6 +5124,23 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       const expenseSheet = document.getElementById('expenseSheetBackdrop');
       document.getElementById('fabAddExpense').addEventListener('click', () => openExpenseModal(null));
       document.getElementById('openAddExpenseFromTabBtn').addEventListener('click', () => openExpenseModal(null));
+      document.getElementById('dashboardAddExpenseBtn').addEventListener('click',()=>openExpenseModal(null));
+      document.getElementById('dashboardDraftBtn').addEventListener('click',()=>restoreExpenseDraft());
+      document.getElementById('dashboardRecentBtn').addEventListener('click',()=>switchTab('bills'));
+      document.getElementById('expensePurchaseKind').addEventListener('click',()=>chooseExpenseKind(true));
+      document.getElementById('expenseRegularKind').addEventListener('click',()=>chooseExpenseKind(false));
+      document.getElementById('expenseOneTimeCheckbox').addEventListener('change',renderExpenseKind);
+      document.getElementById('deleteExpenseFromFormBtn').addEventListener('click',()=>{
+        const session=expensePhotoSession,id=document.getElementById('editingExpenseId').value;
+        if(!expensePhotoCurrent(session)||session.loading||session.saving||!id)return;
+        const bill=state.bills.find(b=>b.id===id);if(!bill||JSON.stringify(bill)!==session.original){showToast('Расход изменился. Откройте его снова.','error');return;}
+        if(!confirm('Удалить расход «'+bill.title+'»?'))return;
+        const scope=session.scope,refs=billPhotoRefs(bill);
+        clearExpenseDraft(session);closePurchaseCamera();closeSheet(expenseSheet);resetExpensePhoto();
+        state.bills=state.bills.filter(b=>b.id!==id);commitStateChange('удаление расхода');
+        for(const ref of refs)discardUnreferencedPhoto(scope,ref);
+        showToast('Расход удалён','info');
+      });
       const galleryInput=document.getElementById('expensePhotoGalleryInput');
       document.getElementById('expensePhotoCameraBtn').addEventListener('click',openPurchaseCamera);
       document.getElementById('expensePhotoGalleryBtn').addEventListener('click',choosePurchasePhotosFromGallery);
@@ -5111,7 +5155,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('purchasePhotoDialog').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();movePurchaseGallery(e.key==='ArrowLeft'?-1:1);}});
       document.getElementById('closePurchasePhotoBtn').addEventListener('click',closePurchasePhoto);
       document.getElementById('purchasePhotoDialog').addEventListener('cancel',e=>{e.preventDefault();closePurchasePhoto();});
-      document.getElementById('expenseCategorySelect').addEventListener('change',e=>{if(isGoalCategory(e.target.value))document.getElementById('expenseOneTimeCheckbox').checked=true;});
+      document.getElementById('expenseCategorySelect').addEventListener('change',e=>{if(isGoalCategory(e.target.value))document.getElementById('expenseOneTimeCheckbox').checked=true;renderExpenseKind();});
       const expenseForm=document.getElementById('expenseForm');
       expenseForm.addEventListener('input',()=>saveExpenseDraft());
       expenseForm.addEventListener('change',()=>saveExpenseDraft());
@@ -5201,6 +5245,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 
       document.getElementById('overviewBillsList').addEventListener('click', handleBillListClick);
       document.getElementById('fullBillsList').addEventListener('click', handleBillListClick);
+      document.getElementById('dashboardRecentList').addEventListener('click',handleBillListClick);
 
       // Фильтры счетов
       document.querySelectorAll('.filter-chip').forEach(chip => {

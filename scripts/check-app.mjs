@@ -262,7 +262,7 @@ assert.ok(statsMarkup.includes('id="expenseDonut"') && statsMarkup.includes('id=
 const goalsMarkup = staticMarkup.slice(staticMarkup.indexOf('id="tab-goals"'),staticMarkup.indexOf('id="tab-cloud"'));
 assert.ok(goalsMarkup.includes('id="savingsGoalList"'));
 const navMarkup = staticMarkup.match(/<nav\b[\s\S]*?<\/nav>/)[0];
-assert.deepEqual([...navMarkup.matchAll(/data-tab="([^"]+)"/g)].map(x=>x[1]),['overview','bills','history','statistics','goals']);
+assert.deepEqual([...navMarkup.matchAll(/data-tab="([^"]+)"/g)].map(x=>x[1]),['overview','bills','statistics','goals','history']);
 assert.ok(html.includes('id="openSettingsTabBtn"'));
 assert.ok(html.includes('html[data-theme="dark"] [class*="bg-[#f8f9fd]"]'));
 assert.ok(html.includes('html[data-theme="dark"] #splitIncomeInputs input'));
@@ -682,4 +682,18 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('data-install-platform="android"'));
   assert.ok(html.includes('Установить и создать ярлык'));
   assert.ok(html.includes('Добавить на экран «Домой»'));
+}
+
+{
+  const date=vm.runInNewContext(between('    function defaultPurchaseDate(', '    function renderExpenseKind(')+'\ndefaultPurchaseDate');
+  assert.equal(date('2026-12',new Date(2026,11,10,12)), '2026-12-10');
+  assert.equal(date('2027-01',new Date(2026,11,10,12)), '');
+  assert.ok(html.includes('id="dashboardAddExpenseBtn"'));
+  assert.ok(html.includes('id="baseIncomeDetails"'));
+  assert.ok(html.includes('id="dashboardRecentList"'));
+  assert.ok(html.includes('id="expensePurchaseKind"'));
+  assert.ok(html.includes('id="expensePhotoDetails"'));
+  assert.ok(html.includes("paidCheckbox.checked = true;\n        oneTimeCheckbox.checked = true;"));
+  assert.ok(html.includes("state.bills.filter(b=>!b.paid).slice(0,5)"));
+  assert.ok(html.includes("id=\"deleteExpenseFromFormBtn\""));
 }
