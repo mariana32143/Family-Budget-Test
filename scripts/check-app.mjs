@@ -697,3 +697,30 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes("state.bills.filter(b=>!b.paid).slice(0,5)"));
   assert.ok(html.includes("id=\"deleteExpenseFromFormBtn\""));
 }
+
+{
+  const name=vm.runInNewContext(between('    function nextSuggestedTitle(', '    function suggestedOperationTitle(')+'\nnextSuggestedTitle');
+  assert.equal(name('Другое',true,'Продукты'),'Продукты');
+  assert.equal(name('АТБ',false,'Транспорт'),'АТБ');
+  assert.equal(name('',false,'Транспорт'),'Транспорт');
+  const f=vm.runInNewContext(financialFunctions+'\n({incomeParticipantTotals,budgetTotals,incomeDetailFields})',{validPurchaseDate:x=>x==='2026-12-10'?x:''});
+  const budget={type:'shared',incomeMode:'split',incomePartner1:100,incomePartner2:200,extraIncomes:[{amount:50,recipient:'partner1'},{amount:20,recipient:'shared'},{amount:10}],bills:[]};
+  assert.equal(f.incomeParticipantTotals(budget).partner1,150);
+  assert.equal(f.incomeParticipantTotals(budget).unassigned,10);
+  assert.equal(Object.values(f.incomeParticipantTotals(budget)).reduce((a,b)=>a+b,0),f.budgetTotals(budget).totalIncome);
+  assert.equal(f.incomeDetailFields({recipient:'partner2',incomeDate:'2026-12-10'}).recipient,'partner2');
+  assert.equal(f.incomeDetailFields({recipient:'invalid'}).recipient,undefined);
+  const stats=vm.runInNewContext(financialFunctions+between('    function statisticsRows(', '    function renderCategoryBreakdown(')+'\n({statisticsRows,previousCalendarMonth})');
+  const sb={...budget,monthKey:'2026-12',bills:[{amount:100,paid:true},{amount:200,paid:false}],history:[{monthKey:'2026-11',paidBills:75,totalBills:100,bills:[{amount:50,paid:true}]}]};
+  assert.equal(stats.statisticsRows(sb,'2026-12','paid').total,100);
+  assert.equal(stats.statisticsRows(sb,'2026-12','planned').total,300);
+  assert.equal(stats.statisticsRows(sb,'2026-11','paid').itemized,50);
+  assert.equal(stats.previousCalendarMonth('2026-01'),'2025-12');
+  const goal=vm.runInNewContext(between('    function goalDeadline(', '    function normalizeGoals(')+'\n({goalDeadline,goalMonthlyTarget})');
+  assert.equal(goal.goalDeadline('2026-02-30'),'');
+  assert.equal(goal.goalMonthlyTarget(1200,'2027-02-01',new Date(2026,11,10)),400);
+  assert.ok(html.includes('id="goalSourceDialog"'));
+  assert.ok(html.includes('data-goal-fund='));
+  assert.ok(html.includes('class="history-month bg-white'));
+  assert.ok(html.includes("titleAuto:document.getElementById"));
+}

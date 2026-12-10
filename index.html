@@ -222,6 +222,22 @@
     .expense-kind button[aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-2px}
     .expense-photo-details {margin:0}
     .expense-date-group {font-size:12px;font-weight:750;opacity:.78;padding:10px 4px 2px}
+    .income-summary-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+    .income-summary-grid > div {min-width:0;overflow-wrap:anywhere;padding:10px;border:1px solid #64748b44;border-radius:14px}
+    .income-entry-edit {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;flex:1;text-align:left;padding:5px 0}
+    .history-month > summary {display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;min-height:44px}
+    .history-month > summary::-webkit-details-marker {display:none}
+    .history-month > summary::after {content:'⌄';font-size:20px;opacity:.65}
+    .history-month[open] > summary::after {transform:rotate(180deg)}
+    .history-month:not([open]) > :not(summary),.goal-history:not([open]) > :not(summary){display:none!important}
+    .goal-history > summary {cursor:pointer;padding:10px 0;font-weight:700;font-size:13px}
+    .stats-mode {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .stats-mode button[aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-2px}
+    .stats-category {width:100%;text-align:left;padding:7px 0}
+    #goalSourceDialog {position:fixed;inset:0;margin:auto;width:min(92vw,450px);max-height:85vh;overflow:auto;color:inherit}
+    #goalSourceDialog:not([open]){display:none!important}
+    #goalSourceDialog::backdrop{background:#0f172abf}
+    #incomeRecipientWrap[hidden]{display:none!important}
     @media(min-width:1000px) and (pointer:fine){
       body[data-landing="false"] > main {max-width:1120px!important;padding-left:24px;padding-right:24px}
       #tab-overview:not(.hidden) {display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px}
@@ -413,7 +429,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <p class="feature-hint">Можно начать без аккаунта. Локальные данные остаются в этом браузере.</p>
       <button id="welcomeShareBtn" type="button" class="feature-button">Поделиться приложением</button>
       <button id="welcomeInstallBtn" type="button" class="feature-button">📱 Как установить приложение</button>
-      <p class="feature-hint">Версия 1.3.0</p>
+      <p class="feature-hint">Версия 1.4.0</p>
     </div>
   </section>
   <dialog id="welcomeInstallDialog" class="feature-card" aria-labelledby="welcomeInstallTitle">
@@ -434,6 +450,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 <article class="install-step"><h3>4. Запустите с главного экрана</h3><p>Найдите значок «Наш Бюджет» на главном экране или в списке приложений.</p><div class="install-screen" aria-hidden="true"><div class="install-row"><img src="./icon.svg" width="42" height="42" alt=""> Наш Бюджет</div></div></article>
 </div></div><p class="feature-hint">Схемы меню основаны на предоставленных скриншотах. Если оригиналы доступны, они отображаются вместо схем.</p></div>
   </dialog>
+  <dialog id="goalSourceDialog" class="feature-card" aria-labelledby="goalSourceTitle"><div class="feature-between"><h2 id="goalSourceTitle" class="feature-title">Пополнить цель</h2><button type="button" id="closeGoalSourceBtn" class="feature-button">Закрыть ✕</button></div><button type="button" id="goalBudgetSourceBtn" class="feature-button primary">Из бюджета</button><p class="feature-hint">Уменьшает доступный остаток после оплаты.</p><button type="button" id="goalExternalSourceBtn" class="feature-button">Внешние деньги</button><p class="feature-hint">Не изменяет доходы и расходы бюджета.</p></dialog>
   <!-- Контейнер всплывающих уведомлений -->
   <div id="toastContainer" aria-live="polite" aria-atomic="false"></div>
 
@@ -541,6 +558,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           <strong id="dashboardIncomeTotal" class="text-sm text-emerald-700 shrink-0">0 ₴</strong>
         </div>
 
+        <div id="incomeParticipantSummary" class="income-summary-grid"></div>
         <details class="dashboard-details" id="baseIncomeDetails">
           <summary>Основной доход (ручной ввод) <span id="dashboardBaseIncome" class="feature-hint"></span></summary>
           <p class="feature-hint">Здесь учитываются только суммы, которые не внесены отдельными поступлениями ниже.</p>
@@ -909,18 +927,21 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-extrabold text-slate-900">Расходы по категориям</h2>
-            <p class="text-[11px] text-slate-500">Распределение запланированных счетов</p>
+            <p id="statsCategoryHint" class="text-[11px] text-slate-500">Фактические оплаченные расходы</p>
           </div>
           <span id="categoryBreakdownTotal" class="text-xs font-extrabold text-slate-800">0 ₴</span>
         </div>
-        <div id="expenseDonut" aria-label="Диаграмма запланированных расходов"></div>
+        <label class="text-xs font-bold" for="statsMonthSelect">Месяц</label><select id="statsMonthSelect" class="feature-control"></select>
+        <div class="stats-mode"><button id="statsPaidBtn" type="button" class="feature-button" aria-pressed="true">Потрачено</button><button id="statsPlannedBtn" type="button" class="feature-button" aria-pressed="false">Запланировано</button></div>
+        <p id="statsComparison" class="feature-hint" aria-live="polite"></p><p id="statsCoverage" class="feature-hint"></p>
+        <div id="expenseDonut" aria-label="Диаграмма расходов"></div>
         <div id="categoryBreakdown" class="space-y-3">
           <p class="text-xs text-slate-400">Добавьте счета, чтобы увидеть распределение расходов.</p>
         </div>
       </div>
 
       <section class="feature-card">
-        <h2 class="feature-title">📊 Лимиты на месяц</h2>
+        <h2 class="feature-title">📊 Лимиты текущего месяца</h2>
         <div class="feature-grid"><select id="newLimitCategory" class="feature-control" aria-label="Категория лимита"></select><button type="button" id="newCategoryLimitBtn" class="feature-button">Установить лимит</button></div>
         <p class="feature-hint">Лимит сравнивается с оплаченными расходами; запланированные суммы показаны отдельно. Лимиты повторяются каждый месяц.</p>
         <div id="categoryLimitList" class="space-y-2"></div>
@@ -936,7 +957,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card settings-heading"><h2 class="feature-title">Настройки</h2><p class="feature-hint">Выберите раздел, чтобы открыть настройки. Версия 1.3.0.</p></div>
+      <div class="feature-card settings-heading"><h2 class="feature-title">Настройки</h2><p class="feature-hint">Выберите раздел, чтобы открыть настройки. Версия 1.4.0.</p></div>
       <details class="feature-card settings-disclosure" id="settings-account">
         <summary><span class="settings-icon" aria-hidden="true">👤</span><span class="settings-label">Аккаунт Google</span><span class="settings-chevron" aria-hidden="true"></span></summary>
         <div class="settings-content">
@@ -1352,7 +1373,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         </div>
 
         <div>
-          <label for="expenseTitleInput" class="block text-xs font-bold text-slate-700 mb-1">Название расхода</label>
+          <label for="expenseTitleInput" class="block text-xs font-bold text-slate-700 mb-1">Название расхода (можно изменить)</label>
           <input type="text" id="expenseTitleInput" required="" placeholder="Например: Квартира, Интернет, Кредит" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-500">
         </div>
 
@@ -1430,7 +1451,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 
       <form id="extraIncomeForm" class="space-y-3.5">
         <div>
-          <label for="extraIncomeSourceInput" class="block text-xs font-bold text-slate-700 mb-1">От кого или за что поступление</label>
+          <label for="extraIncomeSourceInput" class="block text-xs font-bold text-slate-700 mb-1">Название дохода (можно изменить)</label>
           <input type="text" id="extraIncomeSourceInput" required="" placeholder="Например: Аванс, Зарплата, Подарок" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:border-emerald-500">
         </div>
 
@@ -1441,12 +1462,14 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           </div>
 
           <div>
-            <label for="extraIncomeCategorySelect" class="block text-xs font-bold text-slate-700 mb-1">Тип поступления</label>
+            <label for="extraIncomeCategorySelect" class="block text-xs font-bold text-slate-700 mb-1">Категория дохода</label>
             <select id="extraIncomeCategorySelect" class="w-full px-3.5 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-500"><option value="mom">👩‍👧 От мамы / семьи</option><option value="gift">🎁 Подарок</option><option value="bonus">🏆 Премия / подработка</option><option value="other_income">✨ Другое поступление</option></select>
           </div>
         </div>
 
-        <button type="submit" class="ripple-btn w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md">
+        <div id="incomeRecipientWrap"><label for="incomeRecipientSelect" class="label text-xs font-bold">Кто получил деньги</label><select id="incomeRecipientSelect" class="feature-control"></select></div>
+        <div><label for="incomeDateInput" class="text-xs font-bold">Дата поступления (необязательно)</label><input id="incomeDateInput" class="feature-control" type="date"></div>
+        <button type="submit" id="saveIncomeBtn" class="ripple-btn w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md">
           Добавить в бюджет месяца
         </button>
       </form>
@@ -1580,7 +1603,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v47';
+    const CACHE_VERSION = 'budget-preview-pwa-v48';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1704,7 +1727,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
               title: String(item.title || 'Поступление').trim() || 'Поступление',
               amount: normalizeMoney(item.amount),
               category: EXTRA_INCOME_CATEGORIES.some(c => c.id === item.category) ? item.category : 'other_income',
-              createdAt: Number(item.createdAt) || Date.now()
+              createdAt: Number(item.createdAt) || Date.now(),...incomeDetailFields(item)
             }))
         : [];
 
@@ -1760,7 +1783,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
                   extraIncomes: Array.isArray(entry.extraIncomes) ? entry.extraIncomes.filter(item => item && typeof item === 'object').map(item => ({
                     title: String(item.title || 'Поступление').slice(0, 100),
                     amount: normalizeMoney(item.amount),
-                    category: EXTRA_INCOME_CATEGORIES.some(c => c.id === item.category) ? item.category : 'other_income'
+                    category: EXTRA_INCOME_CATEGORIES.some(c => c.id === item.category) ? item.category : 'other_income',...incomeDetailFields(item)
                   })) : []
                 } : {}),
                 bills: Array.isArray(entry.bills) ? entry.bills.filter(b => b && typeof b === 'object').map(b => ({
@@ -2110,6 +2133,22 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       return Math.round((n + Number.EPSILON * n) * 100);
     }
 
+    function incomeDetailFields(item){
+      const recipient=['partner1','partner2','shared','personal'].includes(item?.recipient)?item.recipient:'';
+      const incomeDate=item?.incomeDate?validPurchaseDate(item.incomeDate):'';
+      return {...(recipient?{recipient}:{}),...(incomeDate?{incomeDate}:{})};
+    }
+    function incomeParticipantTotals(budget){
+      const totals={partner1:0,partner2:0,shared:0,personal:0,unassigned:0};
+      if(budget.type==='personal')totals.personal=moneyCents(budget.incomeCombined);
+      else if(budget.incomeMode==='combined')totals.shared=moneyCents(budget.incomeCombined);
+      else {totals.partner1=moneyCents(budget.incomePartner1);totals.partner2=moneyCents(budget.incomePartner2);}
+      for(const item of budget.extraIncomes||[]){
+        const key=budget.type==='personal'?'personal':['partner1','partner2','shared'].includes(item.recipient)?item.recipient:'unassigned';
+        totals[key]+=moneyCents(item.amount);
+      }
+      return Object.fromEntries(Object.entries(totals).map(([k,v])=>[k,v/100]));
+    }
     function validPurchasePhotoRef(value){return typeof value==='string'&&/^[a-f0-9]{48}$/.test(value)?value:'';}
     function billPhotoRefs(bill){
       const refs=Array.isArray(bill?.photoRefs)?[...new Set(bill.photoRefs.map(validPurchasePhotoRef).filter(Boolean))].slice(0,10):[];
@@ -2377,7 +2416,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         monthKey: state.monthKey,
         savedAt: Date.now(),
         ...budgetTotals(state),
-        extraIncomes: (state.extraIncomes || []).map(item => ({ title: item.title, amount: normalizeMoney(item.amount), category: item.category })),
+        extraIncomes: (state.extraIncomes || []).map(item => ({ title: item.title, amount: normalizeMoney(item.amount), category: item.category,...incomeDetailFields(item) })),
         bills: state.bills.map(bill => ({ title: bill.title, amount: bill.amount, category: bill.category, paid: Boolean(bill.paid), oneTime: bill.oneTime === true, purchaseDate: validPurchaseDate(bill.purchaseDate),...purchasePhotoFields(bill) }))
       };
     }
@@ -2514,6 +2553,15 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         .join('');
     }
 
+    function incomeRecipientLabel(item){
+      if(state.type==='personal')return state.name;
+      return ({partner1:state.partner1Name,partner2:state.partner2Name,shared:'Общий доход',personal:'Личный доход'})[item.recipient]||'Получатель не указан';
+    }
+    function renderIncomeParticipantSummary(){
+      const totals=incomeParticipantTotals(state);
+      const entries=state.type==='personal'?[['personal',state.name]]:[['partner1',state.partner1Name],['partner2',state.partner2Name],['shared','Общие'],['unassigned','Без получателя']].filter(([key])=>key==='partner1'||key==='partner2'||totals[key]>0);
+      document.getElementById('incomeParticipantSummary').innerHTML=entries.map(([key,label])=>`<div><span class="feature-hint">${escapeHtml(label)}</span><div class="font-extrabold text-emerald-700">${formatMoney(totals[key])}</div></div>`).join('');
+    }
     function renderAll() {
       renderGoogleAccount();
       document.getElementById('monthTitle').textContent = formatMonthTitle(state.monthKey);
@@ -2572,6 +2620,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       }
 
       // Дополнительные доходы
+      renderIncomeParticipantSummary();
       const extraTotal = getExtraIncomeTotal();
       document.getElementById('extraIncomeTotalBadge').textContent = `+${formatMoney(extraTotal)}`;
       const extraListEl = document.getElementById('extraIncomeList');
@@ -2583,15 +2632,15 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
             const meta = getExtraIncomeMeta(item.category);
             return `
               <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-emerald-50/70 border border-emerald-200/70">
-                <div class="flex items-center gap-2 min-w-0">
+                <button type="button" data-action="edit-extra-income" data-id="${escapeHtml(item.id)}" class="income-entry-edit">
                   <span class="text-base leading-none">${meta.icon}</span>
                   <div class="min-w-0">
                     <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.title)}</div>
-                    <div class="text-[10px] text-slate-500">${escapeHtml(meta.label)}</div>
+                    <div class="text-[11px] text-slate-500">${escapeHtml(meta.label)} · ${escapeHtml(incomeRecipientLabel(item))}${item.incomeDate?' · '+escapeHtml(item.incomeDate):''}</div>
                   </div>
-                </div>
+                  <span class="text-xs font-extrabold text-emerald-700 shrink-0">+${formatMoney(item.amount)} ›</span>
+                </button>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="text-xs font-extrabold text-emerald-700">+${formatMoney(item.amount)}</span>
                   <button
                     type="button"
                     data-action="delete-extra-income"
@@ -2712,8 +2761,19 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     function normalizeCategoryLimits(raw) {
       return Object.fromEntries(CATEGORIES.map(c=>[c.id,c.id==='other_habits'?Math.min(1e9,(moneyCents(raw?.other_habits)+moneyCents(raw?.vaping))/100):normalizeMoney(raw?.[c.id])]).filter(([,v])=>v>0));
     }
+    function goalDeadline(value){
+      if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return '';
+      const date=new Date(value+'T00:00:00Z');return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value?value:'';
+    }
+    function goalMonthlyTarget(left,deadline,now=new Date()){
+      const date=goalDeadline(deadline);if(!date||left<=0)return null;
+      const today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+      if(date<today)return null;
+      const [year,month]=date.split('-').map(Number),months=(year-now.getFullYear())*12+month-now.getMonth();
+      return Math.ceil(left*100/Math.max(1,months))/100;
+    }
     function normalizeGoals(raw) {
-      return Array.isArray(raw) ? raw.filter(g=>g&&typeof g==='object'&&moneyCents(g.target)>0).slice(0,50).map((g,i)=>({id:String(g.id||'goal_'+i),title:String(g.title||'Цель').trim().slice(0,80)||'Цель',target:normalizeMoney(g.target),saved:normalizeMoney(g.saved),...(Array.isArray(g.externalContributions)?{externalContributions:normalizeExternalContributions(g.externalContributions)}:{})})) : [];
+      return Array.isArray(raw) ? raw.filter(g=>g&&typeof g==='object'&&moneyCents(g.target)>0).slice(0,50).map((g,i)=>({id:String(g.id||'goal_'+i),title:String(g.title||'Цель').trim().slice(0,80)||'Цель',target:normalizeMoney(g.target),saved:normalizeMoney(g.saved),...(Array.isArray(g.externalContributions)?{externalContributions:normalizeExternalContributions(g.externalContributions)}:{}),...(goalDeadline(g.deadline)?{deadline:g.deadline}:{})})) : [];
     }
     function categoryLimitStats(budget, category) {
       const limit = normalizeMoney(budget.categoryLimits?.[category]);
@@ -2729,42 +2789,69 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         return `<div class="feature-row"><div class="feature-between"><strong>${c.icon} ${escapeHtml(c.label)}</strong><button type="button" data-limit-edit="${escapeHtml(c.id)}" class="feature-button">Изменить</button></div>
         <div class="feature-between feature-hint"><span>Потрачено ${formatMoney(v.paid)}</span><span>Лимит ${formatMoney(v.limit)}</span></div>
         <div class="feature-track"><div class="feature-fill ${v.left<0?'over':'paid'}" style="width:${v.percent}%"></div></div>
-        <div class="feature-between feature-hint"><span>Запланировано: ${formatMoney(v.planned)}</span><strong class="${v.left<0?'feature-negative':'feature-positive'}">${v.left<0?'Превышен на ':'Осталось '}${formatMoney(Math.abs(v.left))}</strong></div></div>`;
+        <div class="feature-between feature-hint"><span>Запланировано: ${formatMoney(v.planned)}</span><strong class="${v.left<0?'feature-negative':'feature-positive'}">${v.left<0?'Превышен на ':v.percent>=80?'Близко к лимиту · осталось ':'Осталось '}${formatMoney(Math.abs(v.left))}</strong></div></div>`;
       }).join(''):'<p class="feature-hint">Лимитов пока нет. Укажите месячный лимит для нужной категории.</p>';
     }
     function renderSavingsGoals() {
-      const goals=state.goals||[];
-      document.getElementById('savingsGoalList').innerHTML=goals.length?goals.map(g=>{
-        const saved=goalSavedAmount(state,g);
-        const pct=Math.min(100,saved/g.target*100);
-        return `<div class="feature-row"><div class="feature-between"><strong>${escapeHtml(g.title)}</strong><button type="button" class="feature-button" data-goal-edit="${escapeHtml(g.id)}">Изменить</button></div>
-        <div class="feature-between feature-hint"><span>${formatMoney(saved)} / ${formatMoney(g.target)}</span><strong>${Math.floor(pct)}%</strong></div>
-        <div class="feature-track"><div class="feature-fill paid" style="width:${pct}%"></div></div>
-        <div class="feature-grid"><button type="button" class="feature-button" data-goal-add="${escapeHtml(g.id)}">+ Из бюджета</button><button type="button" class="feature-button primary" data-goal-external="${escapeHtml(g.id)}">+ Внешние деньги</button></div>
-        ${(g.externalContributions||[]).length?'<div class="feature-row"><div class="feature-between feature-hint"><strong>Внешние пополнения</strong><strong>+'+formatMoney(externalGoalCents(g)/100)+'</strong></div>'+g.externalContributions.map(item=>'<div class="feature-between"><span class="feature-hint">'+escapeHtml(item.source)+(item.createdAt?' · '+new Date(item.createdAt).toLocaleDateString('ru-RU'):'')+'</span><div class="flex items-center gap-2"><strong class="feature-positive">+'+formatMoney(item.amount)+'</strong><button type="button" class="feature-button" data-goal-external-delete="'+escapeHtml(g.id)+'" data-contribution-id="'+escapeHtml(item.id)+'" aria-label="Удалить внешнее пополнение">✕</button></div></div>').join('')+'</div>':''}</div>`;
-      }).join(''):'<p class="feature-hint">Добавьте цель и отслеживайте накопления.</p>';
+      const root=document.getElementById('savingsGoalList'),scope=purchasePhotoScope();
+      const opened=new Set(root.dataset.scope===scope?[...root.querySelectorAll('details[open]')].map(d=>d.dataset.goalHistory):[]);root.dataset.scope=scope;
+      root.innerHTML=(state.goals||[]).map(g=>{
+        const saved=goalSavedAmount(state,g),left=Math.max(0,(moneyCents(g.target)-Math.round(saved*100))/100),pct=Math.min(100,saved/g.target*100),id=escapeHtml(g.id),monthly=goalMonthlyTarget(left,g.deadline);
+        const tracked=goalTrackedCents(state,g.id)/100,external=externalGoalCents(g)/100;
+        const payments=[{monthKey:state.monthKey,bills:state.bills},...(state.history||[]).filter(e=>e.monthKey!==state.monthKey)].flatMap(e=>(e.bills||[]).filter(b=>b.paid&&b.category===goalCategory(g.id)).map(b=>({label:b.title,date:b.purchaseDate||e.monthKey,amount:b.amount})));
+        const details=payments.map(p=>'<div class="feature-between feature-hint"><span>'+escapeHtml(p.label)+' · '+escapeHtml(p.date)+'</span><strong>+'+formatMoney(p.amount)+'</strong></div>').join('');
+        const ext=(g.externalContributions||[]).map(item=>'<div class="feature-between"><span class="feature-hint">'+escapeHtml(item.source)+(item.createdAt?' · '+new Date(item.createdAt).toLocaleDateString('ru-RU'):'')+'</span><div class="flex items-center gap-2"><strong class="feature-positive">+'+formatMoney(item.amount)+'</strong><button type="button" class="feature-button" data-goal-external-delete="'+id+'" data-contribution-id="'+escapeHtml(item.id)+'" aria-label="Удалить внешнее пополнение">✕</button></div></div>').join('');
+        return `<div class="feature-row"><div class="feature-between"><strong>🎯 ${escapeHtml(g.title)}</strong><button type="button" class="feature-button" data-goal-edit="${id}">Изменить</button></div>
+          <strong class="text-xl">${formatMoney(saved)}</strong><div class="feature-between feature-hint"><span>Цель: ${formatMoney(g.target)}</span><strong>${Math.floor(pct)}%</strong></div>
+          <div class="feature-track"><div class="feature-fill paid" style="width:${pct}%"></div></div>
+          <p class="feature-hint">${left===0?'Цель достигнута!':'Осталось '+formatMoney(left)}${g.deadline?' · срок '+escapeHtml(g.deadline):''}</p>
+          ${monthly!==null?'<p class="feature-hint">Ориентир в месяц: '+formatMoney(monthly)+'</p>':''}
+          <button type="button" class="feature-button primary" data-goal-fund="${id}">＋ Пополнить цель</button>
+          <details class="goal-history" data-goal-history="${id}" ${opened.has(g.id)?'open':''}><summary>История и источники накоплений</summary><div class="space-y-2"><div class="feature-between feature-hint"><span>Начальные и архивные накопления</span><strong>${formatMoney(g.saved)}</strong></div><div class="feature-between feature-hint"><span>Из бюджета</span><strong>${formatMoney(tracked)}</strong></div>${details}<div class="feature-between feature-hint"><span>Внешние деньги</span><strong>${formatMoney(external)}</strong></div>${ext}</div></details></div>`;
+      }).join('')||'<p class="feature-hint">Добавьте цель и отслеживайте накопления.</p>';
     }
-
+    let statsScope='',statsMonth='',statsMode='paid',statsOpenCategory='';
+    function statisticsRows(budget,month,mode){
+      const entry=month===budget.monthKey?{...budgetTotals(budget),bills:budget.bills}: (budget.history||[]).find(x=>x.monthKey===month);
+      if(!entry)return null;
+      const bills=(entry.bills||[]).filter(b=>mode!=='paid'||b.paid);
+      const total=mode==='paid'?entry.paidBills:entry.totalBills;
+      const itemized=sumMoney(bills);
+      return {bills,total:Number(total)||0,itemized};
+    }
+    function previousCalendarMonth(month){
+      const [y,m]=month.split('-').map(Number);return m===1?String(y-1).padStart(4,'0')+'-12':String(y).padStart(4,'0')+'-'+String(m-1).padStart(2,'0');
+    }
     function renderCategoryBreakdown() {
       const target = document.getElementById('categoryBreakdown');
       const totalEl = document.getElementById('categoryBreakdownTotal');
       if (!target || !totalEl) return;
 
+      const scope=purchasePhotoScope();if(statsScope!==scope){statsScope=scope;statsMonth=state.monthKey;statsMode='paid';statsOpenCategory='';}
+      const months=[...new Set([state.monthKey,...(state.history||[]).map(e=>e.monthKey)])].sort().reverse();
+      if(!months.includes(statsMonth))statsMonth=state.monthKey;
+      const select=document.getElementById('statsMonthSelect');select.innerHTML=months.map(m=>'<option value="'+escapeHtml(m)+'">'+escapeHtml(formatMonthTitle(m))+'</option>').join('');select.value=statsMonth;
+      document.getElementById('statsPaidBtn').setAttribute('aria-pressed',String(statsMode==='paid'));document.getElementById('statsPlannedBtn').setAttribute('aria-pressed',String(statsMode==='planned'));
+      document.getElementById('statsCategoryHint').textContent=statsMode==='paid'?'Фактически оплаченные расходы':'Все расходы, включая неоплаченные';
+      const selected=statisticsRows(state,statsMonth,statsMode),prior=statisticsRows(state,previousCalendarMonth(statsMonth),statsMode);
+      const difference=prior?(Math.round(selected.total*100)-Math.round(prior.total*100))/100:0;
+      document.getElementById('statsComparison').textContent=prior?'К предыдущему календарному месяцу: '+(difference>0?'+':'')+formatMoney(difference)+(prior.total>0?' ('+(difference>0?'+':'')+Math.round(difference/prior.total*100)+'%)':''):'Нет данных за предыдущий календарный месяц.';
+      document.getElementById('statsCoverage').textContent=Math.round(selected.total*100)!==Math.round(selected.itemized*100)?'В архиве не все расходы представлены отдельными строками. Диаграмма учитывает только доступные записи ('+formatMoney(selected.itemized)+').':'';
       const totals = expenseCategories(state).map(category => ({
         ...category,
-        amount: sumMoney(state.bills.filter(bill => bill.category === category.id))
+        amount: sumMoney(selected.bills.filter(bill => bill.category === category.id))
       })).filter(category => category.amount > 0)
         .sort((a, b) => b.amount - a.amount);
 
       const total = sumMoney(totals);
-      totalEl.textContent = formatMoney(total);
+      totalEl.textContent = formatMoney(selected.total);
       const palette = ['#6366f1','#0d9488','#d97706','#db2777','#2563eb','#9333ea','#65a30d','#64748b'];
       let offset=0;
       const segments=totals.map((c,i)=>{ const start=offset; offset+=c.amount/total*100; return palette[i%palette.length]+' '+start+'% '+offset+'%'; });
       document.getElementById('expenseDonut').innerHTML = total>0 ? '<div class="expense-donut" style="background:conic-gradient('+segments.join(',')+')"><div class="expense-donut-center"><span>Всего</span><strong>'+formatMoney(total)+'</strong></div></div>' : '';
 
       if (!totals.length) {
-        target.innerHTML = '<p class="text-xs text-slate-400">Добавьте суммы счетов, чтобы увидеть распределение.</p>';
+        target.innerHTML = '<p class="text-xs text-slate-400">Нет записей для выбранного периода и типа расходов.</p>';
         return;
       }
 
@@ -2772,13 +2859,14 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         const percent = Math.round(category.amount / total * 100);
         return `
           <div class="space-y-1.5">
-            <div class="flex items-center justify-between gap-2 text-xs">
+            <button type="button" data-stats-category="${escapeHtml(category.id)}" aria-expanded="${statsOpenCategory===category.id}" class="stats-category flex items-center justify-between gap-2 text-xs">
               <span class="font-semibold text-slate-700 truncate"><span class="feature-swatch" style="background:${palette[index%palette.length]}"></span>${category.icon} ${escapeHtml(category.label)}</span>
               <span class="font-extrabold text-slate-900 shrink-0">${formatMoney(category.amount)} <span class="font-medium text-slate-400">(${percent}%)</span></span>
-            </div>
+            </button>
             <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
               <div class="h-full rounded-full category-progress-fill" style="width:${percent}%;background:${palette[index%palette.length]}"></div>
             </div>
+            ${statsOpenCategory===category.id?'<div class="feature-row">'+selected.bills.filter(b=>b.category===category.id).map(b=>'<div class="feature-between feature-hint"><span>'+escapeHtml(b.title)+(b.purchaseDate?' · '+escapeHtml(b.purchaseDate):'')+'</span><strong>'+formatMoney(b.amount)+'</strong></div>').join('')+'</div>':''}
           </div>`;
       }).join('');
     }
@@ -2788,7 +2876,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       return {
         monthKey, savedAt: previous?.savedAt || Date.now(), editedAt: Date.now(),
         ...budgetTotals({ type: 'personal', incomeCombined: baseIncome, extraIncomes, bills }),
-        extraIncomes: extraIncomes.map(item => ({ title: item.title, amount: normalizeMoney(item.amount), category: item.category })),
+        extraIncomes: extraIncomes.map(item => ({ title: item.title, amount: normalizeMoney(item.amount), category: item.category,...incomeDetailFields(item) })),
         bills: bills.map(bill => ({ title: bill.title, amount: normalizeMoney(bill.amount), category: bill.category, paid: Boolean(bill.paid), oneTime: bill.oneTime === true, purchaseDate: validPurchaseDate(bill.purchaseDate),...purchasePhotoFields(bill) }))
       };
     }
@@ -2816,9 +2904,11 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         ${isBill ? `<label class="flex items-center gap-2 text-xs font-bold"><input data-field="paid" type="checkbox" ${item.paid ? 'checked' : ''}> Оплачено</label>
         <label class="flex items-center gap-2 text-xs font-bold"><input data-field="oneTime" type="checkbox" ${item.oneTime ? 'checked' : ''}> Разовый расход</label>
         <label class="text-xs font-bold">Дата покупки<input data-field="purchaseDate" type="date" value="${validPurchaseDate(item.purchaseDate)}"></label>` : ''}
+        ${!isBill?`<label class="text-xs font-bold">Получатель<select data-field="recipient"><option value="">Не указан</option><option value="personal">Личный доход</option><option value="partner1">${escapeHtml(state.partner1Name)}</option><option value="partner2">${escapeHtml(state.partner2Name)}</option><option value="shared">Общий доход</option></select></label><label class="text-xs font-bold">Дата поступления<input data-field="incomeDate" type="date" value="${validPurchaseDate(item.incomeDate)}"></label>`:''}
         <button type="button" data-remove-archive-row class="py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Удалить строку</button>
       `;
       row.querySelector('[data-field="category"]').value = categories.some(c => c.id === item.category) ? item.category : defaultCategory;
+      if(!isBill)row.querySelector('[data-field="recipient"]').value=incomeDetailFields(item).recipient||'';
       document.getElementById(isBill ? 'archiveBillRows' : 'archiveIncomeRows').appendChild(row);
     }
 
@@ -2829,7 +2919,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         const field = name => row.querySelector('[data-field="' + name + '"]');
         return {
           title: field('title').value.trim(), amount: normalizeMoney(field('amount').value), category: field('category').value,
-          ...(isBill ? { paid: field('paid').checked, oneTime: isGoalCategory(field('category').value)||field('oneTime').checked, purchaseDate: validPurchaseDate(field('purchaseDate').value),...purchasePhotoFields({photoRefs:(row.dataset.photoRefs||'').split(',')}) } : {})
+          ...(isBill ? { paid: field('paid').checked, oneTime: isGoalCategory(field('category').value)||field('oneTime').checked, purchaseDate: validPurchaseDate(field('purchaseDate').value),...purchasePhotoFields({photoRefs:(row.dataset.photoRefs||'').split(',')}) } : incomeDetailFields({recipient:field('recipient').value,incomeDate:field('incomeDate').value}))
         };
       });
     }
@@ -2907,14 +2997,12 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       const entries = [{ ...currentMonthSnapshot(), live: true }, ...archived];
       summary.textContent = 'Текущий бюджет обновляется сразу. Завершённых месяцев: ' + archived.length + ' (архив до 36 месяцев).';
 
+      const scope=purchasePhotoScope(),opened=new Set(list.dataset.scope===scope?[...list.querySelectorAll('.history-month[open]')].map(el=>el.dataset.month):[]);list.dataset.scope=scope;
       list.innerHTML = entries.map(entry => {
         const percent = entry.totalBills > 0 ? Math.min(100, Math.round((entry.paidBills / entry.totalBills) * 100)) : 0;
         return `
-          <article class="bg-white history-archive-card p-4 border border-slate-200/70 shadow-sm space-y-3 ${entry.live ? 'history-live-card' : ''}">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(formatMonthTitle(entry.monthKey))}</h3>
-              ${entry.live ? '<span class="history-live-label">Текущий бюджет</span>' : `<span class="text-[10px] font-semibold text-slate-400">${entry.editedAt ? 'Изменено' : 'Сохранено'} ${new Date(entry.editedAt || entry.savedAt).toLocaleDateString('ru-RU')}</span>`}
-            </div>
+          <details class="history-month bg-white history-archive-card p-4 border border-slate-200/70 shadow-sm space-y-3 ${entry.live ? 'history-live-card' : ''}" data-month="${escapeHtml(entry.monthKey)}" ${opened.has(entry.monthKey)?'open':''}>
+            <summary><span><strong class="text-sm font-extrabold text-slate-900">${escapeHtml(formatMonthTitle(entry.monthKey))}</strong><span class="block feature-hint">${entry.live?'Текущий месяц':'Завершённый месяц'}</span></span><span class="text-right"><span class="block feature-hint">Остаток</span><strong>${formatMoney((Math.round(entry.totalIncome*100)-Math.round(entry.paidBills*100))/100)}</strong></span></summary>
             <div class="grid grid-cols-2 gap-2">
               <div class="rounded-2xl bg-indigo-50 p-3">
                 <div class="text-[10px] font-semibold text-indigo-700">Общий доход</div>
@@ -2953,7 +3041,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
                 <summary class="cursor-pointer font-bold text-indigo-700">Доходы: ${formatMoney(entry.totalIncome)}</summary>
                 <div class="pt-2 space-y-1.5">
                   <div>Основной доход: ${formatMoney(entry.baseIncome)}</div>
-                  ${entry.extraIncomes.map(item => `<div class="flex justify-between gap-2"><span>${escapeHtml(item.title)}</span><span class="shrink-0">${formatMoney(item.amount)}</span></div>`).join('')}
+                  ${entry.extraIncomes.map(item => `<div class="flex justify-between gap-2"><span>${escapeHtml(item.title)}<span class="block feature-hint">${escapeHtml(incomeRecipientLabel(item))}${item.incomeDate?' · '+escapeHtml(item.incomeDate):''}</span></span><span class="shrink-0">${formatMoney(item.amount)}</span></div>`).join('')}
                 </div>
               </details>` : ''}
             ${entry.bills && entry.bills.length ? `
@@ -2963,7 +3051,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
                   ${entry.bills.map(bill => `<div class="flex items-center justify-between gap-2"><span class="truncate text-slate-600">${bill.paid ? '✓ ' : '○ '}${escapeHtml(bill.title)}${bill.oneTime ? ' · Разовый' : ''}</span>${billPhotoRefs(bill).length?`<button type="button" class="feature-button" data-history-photo="${billPhotoRefs(bill).join(',')}">📎 Фото (${billPhotoRefs(bill).length})</button>`:''}<span class="shrink-0 font-bold text-slate-800">${formatMoney(bill.amount)}</span></div>`).join('')}
                 </div>
               </details>` : ''}
-          </article>`;
+          </details>`;
       }).join('') + (archived.length ? '' : '<p class="text-xs text-slate-600 text-center py-3">Завершённые месяцы появятся здесь после перехода. Текущий бюджет уже показан выше.</p>');
     }
 
@@ -3966,7 +4054,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     function saveExpenseDraft(session=expensePhotoSession){
       if(!expensePhotoCurrent(session))return false;
       const fields=Object.fromEntries(expenseDraftFieldIds.map(id=>{const el=document.getElementById(id);return [id,el.type==='checkbox'?el.checked:el.value];}));
-      const draft={scope:session.scope,month:session.month,currency:session.currency,billId:session.billId,newId:session.newId,original:session.original,fields,items:session.items.map(item=>({ref:item.ref,isNew:item.isNew}))};
+      const draft={scope:session.scope,month:session.month,currency:session.currency,billId:session.billId,newId:session.newId,original:session.original,titleAuto:document.getElementById('expenseTitleInput').dataset.autoTitle==='true',fields,items:session.items.map(item=>({ref:item.ref,isNew:item.isNew}))};
       const key=expenseDraftStorageKey(session.scope,session.month);
       if(writeStoredExpenseDraft(key,draft,localStorage,sessionStorage))return true;
       // Keep a best-effort tab-local copy, but never report a durable save.
@@ -4092,6 +4180,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('expensePhotoDetails').open=session.items.length>0;
       if(draft){
         for(const id of expenseDraftFieldIds){const el=document.getElementById(id),value=draft.fields[id];if(el.type==='checkbox')el.checked=Boolean(value);else if(typeof value==='string')el.value=value;}
+        document.getElementById('expenseTitleInput').dataset.autoTitle=String(draft.titleAuto===true);
         document.getElementById('expenseDraftStatus').textContent='Черновик восстановлен с устройства. Проверьте данные и продолжайте добавлять фото.';
       }
       renderExpenseKind();
@@ -4193,6 +4282,19 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(cloudSettings)return;
       purchasePhotoOperation(scope,ref,'delete').catch(()=>{});
     }
+    function nextSuggestedTitle(value,auto,next){return auto||!String(value||'').trim()?next:value;}
+    function suggestedOperationTitle(kind,category){
+      if(kind==='income')return getExtraIncomeMeta(category).label;
+      const label=getCategoryMeta(category).label;
+      return isGoalCategory(category)?'Взнос: '+label:label;
+    }
+    function updateOperationTitle(kind){
+      const input=document.getElementById(kind==='income'?'extraIncomeSourceInput':'expenseTitleInput');
+      const category=document.getElementById(kind==='income'?'extraIncomeCategorySelect':'expenseCategorySelect').value;
+      const auto=input.dataset.autoTitle==='true'||!input.value.trim();
+      input.value=nextSuggestedTitle(input.value,auto,suggestedOperationTitle(kind,category));
+      input.dataset.autoTitle=String(auto);
+    }
     function defaultPurchaseDate(month,now=new Date()){
       const local=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
       return local.slice(0,7)===month?local:'';
@@ -4236,7 +4338,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         if (!found) return;
         titleEl.textContent = 'Редактировать расход';
         idInput.value = found.id;
-        nameInput.value = found.title;
+        nameInput.value = found.title;nameInput.dataset.autoTitle='false';
         amountInput.value = String(found.amount || '');
         catSelect.value = found.category;
         paidCheckbox.checked = Boolean(found.paid);
@@ -4245,9 +4347,9 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       } else {
         titleEl.textContent = 'Новый расход';
         idInput.value = '';
-        nameInput.value = '';
-        amountInput.value = '';
         catSelect.value = 'other';
+        nameInput.value=suggestedOperationTitle('expense',catSelect.value);nameInput.dataset.autoTitle='true';
+        amountInput.value = '';
         paidCheckbox.checked = true;
         oneTimeCheckbox.checked = true;
         dateInput.value = defaultPurchaseDate(state.monthKey);
@@ -4418,7 +4520,10 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(rawSaved===null)return;
       const n=Number(rawSaved.trim().replace(',','.'));
       if(!Number.isFinite(n)||n<0||n>1e9){showToast('Введите корректную сумму накоплений','error');return;}
+      const rawDeadline=prompt('Желаемая дата достижения (ГГГГ-ММ-ДД), можно оставить пустой',existing?.deadline||'');if(rawDeadline===null)return;
+      if(rawDeadline.trim()&&!goalDeadline(rawDeadline.trim())){showToast('Введите корректную дату в формате ГГГГ-ММ-ДД.','error');return;}
       const goal={...(existing||{}),id:existing?.id||'goal_'+createSecureRoomCode().slice(0,24),title:title.trim().slice(0,80),target,saved:normalizeMoney(n)};
+      if(rawDeadline.trim())goal.deadline=rawDeadline.trim();else delete goal.deadline;
       state.goals=existing?state.goals.map(g=>g.id===id?goal:g):[...(state.goals||[]),goal];
       commitStateChange('финансовая цель');
     }
@@ -4449,13 +4554,15 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       const goal=(state.goals||[]).find(g=>g.id===id);
       if(!goal)return;
       if(!isGoalCategory(goalCategory(id))){showToast('Не удалось связать старую цель с расходами. Создайте новую цель.','error');return;}
+      if(readExpenseDraft()||expensePhotoSession){showToast('Сначала завершите или отмените существующий черновик расхода.','info');return;}
       switchTab('bills');
       openExpenseModal();
       document.getElementById('expenseTitleInput').value='Взнос: '+goal.title;
+      document.getElementById('expenseTitleInput').dataset.autoTitle='true';
       document.getElementById('expenseCategorySelect').value=goalCategory(id);
       document.getElementById('expensePaidCheckbox').checked=true;
       document.getElementById('expenseOneTimeCheckbox').checked=true;
-      document.getElementById('expenseAmountInput').focus();
+      renderExpenseKind();saveExpenseDraft();document.getElementById('expenseAmountInput').focus();
     }
 
 
@@ -5063,12 +5170,27 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 
       // Дополнительные доходы
       const extraSheet = document.getElementById('extraIncomeSheetBackdrop');
-      function openIncomeEntry(){
-        document.getElementById('extraIncomeSourceInput').value='';
-        document.getElementById('extraIncomeAmountInput').value='';
-        document.getElementById('extraIncomeCategorySelect').value='other_income';
+      let incomeEditor=null;
+      function openIncomeEntry(id=null){
+        const item=id?state.extraIncomes.find(x=>x.id===id):null;if(id&&!item)return;
+        incomeEditor={scope:purchasePhotoScope(),month:state.monthKey,currency:normalizeCurrency(state.currency),id,original:item?JSON.stringify(item):null};
+        const title=document.getElementById('extraIncomeSourceInput'),category=document.getElementById('extraIncomeCategorySelect'),recipient=document.getElementById('incomeRecipientSelect');
+        category.value=item?.category||'other_income';
+        title.value=item?.title||suggestedOperationTitle('income',category.value);
+        title.dataset.autoTitle=item?'false':'true';
+        document.getElementById('extraIncomeAmountInput').value=item?String(item.amount):'';
+        recipient.replaceChildren();
+        const options=state.type==='personal'?[['personal',state.name]]:[['shared','Общий доход'],['partner1',state.partner1Name],['partner2',state.partner2Name],['','Не указан']];
+        for(const [value,label] of options){const opt=document.createElement('option');opt.value=value;opt.textContent=label;recipient.append(opt);}
+        recipient.value=state.type==='personal'?'personal':item?(['partner1','partner2','shared'].includes(item.recipient)?item.recipient:''):'shared';
+        document.getElementById('incomeRecipientWrap').hidden=state.type==='personal';
+        document.getElementById('incomeDateInput').value=item?validPurchaseDate(item.incomeDate):defaultPurchaseDate(state.monthKey);
+        document.getElementById('extraIncomeSheetTitle').textContent=item?'Редактировать доход':'Новый доход';
+        document.getElementById('saveIncomeBtn').textContent=item?'Сохранить изменения':'Добавить доход';
         openSheet(extraSheet);
       }
+      document.getElementById('extraIncomeCategorySelect').addEventListener('change',()=>updateOperationTitle('income'));
+      document.getElementById('extraIncomeSourceInput').addEventListener('input',e=>e.target.dataset.autoTitle='false');
       document.getElementById('openAddExtraIncomeBtn').addEventListener('click',()=>openIncomeEntry());
 
       document.getElementById('closeExtraIncomeSheetBtn').addEventListener('click', () => closeSheet(extraSheet));
@@ -5079,6 +5201,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('extraIncomeForm').addEventListener('submit', e => {
         e.preventDefault();
         try {
+          if(!incomeEditor||incomeEditor.scope!==purchasePhotoScope()||incomeEditor.month!==state.monthKey||incomeEditor.currency!==normalizeCurrency(state.currency)){closeSheet(extraSheet);showToast('Бюджет изменился. Откройте доход заново.','error');return;}
           const title = document.getElementById('extraIncomeSourceInput').value.trim();
           const rawAmount = Number(document.getElementById('extraIncomeAmountInput').value);
           const amount = normalizeMoney(rawAmount);
@@ -5093,18 +5216,17 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
             return;
           }
 
-          state.extraIncomes.unshift({
-            id: 'extra_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            title,
-            amount,
-            category,
-            createdAt: Date.now()
-          });
+          const prior=incomeEditor.id?state.extraIncomes.find(x=>x.id===incomeEditor.id):null;
+          if(incomeEditor.id&&(!prior||JSON.stringify(prior)!==incomeEditor.original)){showToast('Доход изменился на другом устройстве. Откройте его заново.','error');closeSheet(extraSheet);return;}
+          const incomeDate=validPurchaseDate(document.getElementById('incomeDateInput').value);
+          if(incomeDate&&incomeDate.slice(0,7)!==state.monthKey&&!confirm('Дата относится к другому месяцу. Сохранить доход в открытом бюджете?'))return;
+          const item={id:prior?.id||'extra_'+createSecureRoomCode().slice(0,24),title:title.slice(0,100),amount,category,createdAt:prior?.createdAt||Date.now(),...incomeDetailFields({recipient:document.getElementById('incomeRecipientSelect').value,incomeDate})};
+          if(prior)state.extraIncomes=state.extraIncomes.map(x=>x.id===prior.id?item:x);else state.extraIncomes.unshift(item);
 
           closeSheet(extraSheet);
           commitStateChange('доп. доход');
           haptic(15);
-          showToast('Поступление добавлено 💚', 'success');
+          showToast(incomeEditor.id?'Доход обновлён':'Доход добавлен', 'success');incomeEditor=null;
         } catch (err) {
           console.error('Ошибка добавления доп. дохода:', err);
           showToast('Не удалось добавить доп. доход', 'error');
@@ -5112,9 +5234,11 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       });
 
       document.getElementById('extraIncomeList').addEventListener('click', e => {
+        const edit=e.target.closest('[data-action="edit-extra-income"]');if(edit){openIncomeEntry(edit.dataset.id);return;}
         const btn = e.target.closest('[data-action="delete-extra-income"]');
         if (!btn) return;
         const id = btn.dataset.id;
+        if(!confirm('Удалить это поступление?'))return;
         state.extraIncomes = state.extraIncomes.filter(item => item.id !== id);
         commitStateChange('удаление доп. дохода');
         showToast('Поступление удалено', 'info');
@@ -5155,7 +5279,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('purchasePhotoDialog').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();movePurchaseGallery(e.key==='ArrowLeft'?-1:1);}});
       document.getElementById('closePurchasePhotoBtn').addEventListener('click',closePurchasePhoto);
       document.getElementById('purchasePhotoDialog').addEventListener('cancel',e=>{e.preventDefault();closePurchasePhoto();});
-      document.getElementById('expenseCategorySelect').addEventListener('change',e=>{if(isGoalCategory(e.target.value))document.getElementById('expenseOneTimeCheckbox').checked=true;renderExpenseKind();});
+      document.getElementById('expenseTitleInput').addEventListener('input',e=>e.target.dataset.autoTitle='false');
+      document.getElementById('expenseCategorySelect').addEventListener('change',e=>{if(isGoalCategory(e.target.value))document.getElementById('expenseOneTimeCheckbox').checked=true;renderExpenseKind();updateOperationTitle('expense');});
       const expenseForm=document.getElementById('expenseForm');
       expenseForm.addEventListener('input',()=>saveExpenseDraft());
       expenseForm.addEventListener('change',()=>saveExpenseDraft());
@@ -5270,13 +5395,20 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('expenseSearchInput').addEventListener('input', e=>{expenseQuery=e.target.value;renderAll();});
       document.getElementById('expenseTypeFilter').addEventListener('change', e=>{expenseTypeFilter=e.target.value;renderAll();});
       document.getElementById('expenseSortSelect').addEventListener('change', e=>{expenseSort=e.target.value;renderAll();});
+      document.getElementById('statsMonthSelect').addEventListener('change',e=>{statsMonth=e.target.value;statsOpenCategory='';renderCategoryBreakdown();});
+      document.getElementById('statsPaidBtn').addEventListener('click',()=>{statsMode='paid';statsOpenCategory='';renderCategoryBreakdown();});
+      document.getElementById('statsPlannedBtn').addEventListener('click',()=>{statsMode='planned';statsOpenCategory='';renderCategoryBreakdown();});
+      document.getElementById('categoryBreakdown').addEventListener('click',e=>{const btn=e.target.closest('[data-stats-category]');if(btn){statsOpenCategory=statsOpenCategory===btn.dataset.statsCategory?'':btn.dataset.statsCategory;renderCategoryBreakdown();}});
       document.getElementById('newLimitCategory').innerHTML=CATEGORIES.map(c=>'<option value="'+escapeHtml(c.id)+'">'+c.icon+' '+escapeHtml(c.label)+'</option>').join('');
       document.getElementById('newCategoryLimitBtn').addEventListener('click',()=>editCategoryLimit(document.getElementById('newLimitCategory').value));
       document.getElementById('categoryLimitList').addEventListener('click',e=>{const b=e.target.closest('[data-limit-edit]');if(b)editCategoryLimit(b.dataset.limitEdit);});
+      let goalSource=null;const goalDialog=document.getElementById('goalSourceDialog');
+      function chooseGoalSource(external){const selected=goalSource;goalDialog.close();goalSource=null;if(!selected||selected.scope!==purchasePhotoScope()||selected.month!==state.monthKey||selected.currency!==state.currency)return;external?addExternalGoalContribution(selected.id):addToGoal(selected.id);}
+      document.getElementById('goalBudgetSourceBtn').addEventListener('click',()=>chooseGoalSource(false));document.getElementById('goalExternalSourceBtn').addEventListener('click',()=>chooseGoalSource(true));document.getElementById('closeGoalSourceBtn').addEventListener('click',()=>{goalDialog.close();goalSource=null;});
       document.getElementById('newSavingsGoalBtn').addEventListener('click',()=>openGoalEditor());
       document.getElementById('savingsGoalList').addEventListener('click',e=>{
-        const edit=e.target.closest('[data-goal-edit]'), add=e.target.closest('[data-goal-add]'), external=e.target.closest('[data-goal-external]'), remove=e.target.closest('[data-goal-external-delete]');
-        if(edit)openGoalEditor(edit.dataset.goalEdit);else if(add)addToGoal(add.dataset.goalAdd);else if(external)addExternalGoalContribution(external.dataset.goalExternal);else if(remove)deleteExternalGoalContribution(remove.dataset.goalExternalDelete,remove.dataset.contributionId);
+        const edit=e.target.closest('[data-goal-edit]'),fund=e.target.closest('[data-goal-fund]'),remove=e.target.closest('[data-goal-external-delete]');
+        if(edit)openGoalEditor(edit.dataset.goalEdit);else if(fund){const dialog=document.getElementById('goalSourceDialog');goalSource={scope:purchasePhotoScope(),month:state.monthKey,currency:state.currency,id:fund.dataset.goalFund};dialog.showModal();}else if(remove)deleteExternalGoalContribution(remove.dataset.goalExternalDelete,remove.dataset.contributionId);
       });
 
       // Новый месяц
