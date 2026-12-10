@@ -668,3 +668,16 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes("tx.update(op.ref,{status:'imported',processedAt:api.serverTimestamp()})"));
   assert.ok(html.includes("crypto.subtle.digest('SHA-256'"));
 }
+
+// Collapsed settings preserve IDs and both installation guides.
+{
+  for(const key of ['account','budgets','currency','appearance','cloud','apple','backup','install','share','transfer']){
+    assert.ok(html.includes('<details class="feature-card settings-disclosure" id="settings-'+key+'">'));
+  }
+  assert.ok(html.includes('if(syncConflictInfo)openSettingsSection'));
+  assert.ok(html.includes('id="welcomeInstallDialog"'));
+  assert.ok(html.includes('data-install-platform="ios"'));
+  assert.ok(html.includes('data-install-platform="android"'));
+  assert.ok(html.includes('Установить и создать ярлык'));
+  assert.ok(html.includes('Добавить на экран «Домой»'));
+}
