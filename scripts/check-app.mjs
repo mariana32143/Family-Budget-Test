@@ -766,7 +766,7 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('categoryVisual(cat)'));
   assert.ok(html.includes("document.querySelector('.sheet-backdrop.open,dialog[open]')"));
   assert.ok(html.includes('pendingLocalSync||syncConflictInfo||localSaveFailed'));
-  assert.ok(html.includes("const APP_VERSION='1.6.2'"));
+  assert.ok(html.includes("const APP_VERSION='1.6.3'"));
 }
 
 {
@@ -798,4 +798,14 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('--app-font: Arial, Roboto'));
   assert.ok(html.includes('.font-extrabold{font-weight:700}'));
   assert.ok(rules.includes("allow delete: if isOwner() && budgetId.matches('[a-f0-9]{64}');"));
+}
+
+{
+  assert.ok(html.includes('id="readable-typography"'));
+  assert.ok(html.includes('.text-xs {font-size:14px;line-height:1.4}'));
+  assert.ok(html.includes('.text-sm {font-size:15px;line-height:1.45}'));
+  assert.ok(html.includes('select, textarea {font-size:16px;line-height:1.45}'));
+  assert.ok(html.includes('font-size:clamp(11px,3vw,13px)'));
+  assert.ok(html.includes('budget-preview-pwa-v53'));
+  assert.ok(sw.includes('budget-preview-pwa-v53'));
 }
