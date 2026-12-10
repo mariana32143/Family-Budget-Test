@@ -766,7 +766,7 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('categoryVisual(cat)'));
   assert.ok(html.includes("document.querySelector('.sheet-backdrop.open,dialog[open]')"));
   assert.ok(html.includes('pendingLocalSync||syncConflictInfo||localSaveFailed'));
-  assert.ok(html.includes("const APP_VERSION='1.6.4'"));
+  assert.ok(html.includes("const APP_VERSION='1.6.5'"));
 }
 
 {
@@ -806,8 +806,8 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('.text-sm {font-size:15px;line-height:1.45}'));
   assert.ok(html.includes('select, textarea {font-size:16px;line-height:1.45}'));
   assert.ok(html.includes('font-size:clamp(11px,3vw,13px)'));
-  assert.ok(html.includes('budget-preview-pwa-v54'));
-  assert.ok(sw.includes('budget-preview-pwa-v54'));
+  assert.ok(html.includes('budget-preview-pwa-v55'));
+  assert.ok(sw.includes('budget-preview-pwa-v55'));
 }
 
 {
@@ -836,4 +836,26 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('if(explicitDeviceBudgets&&!invitationAccepted)openDeviceBudgetWorkspace()'));
   assert.ok(html.includes('const projects=availableDeviceCloudProjects()'));
   assert.ok(html.includes('projectId?availableDeviceCloudProjects().get(projectId)'));
+}
+
+{
+  const registry=vm.runInNewContext(between('    function sharedRegistryRecord(', '    function sharedRegistryIdentity(')+'\n({sharedRegistryRecord,validSharedRegistryRecord,sharedRegistryConfig,matchingSharedRoom})');
+  const secret='a'.repeat(64),budget={type:'shared',roomCode:secret,name:'Наш бюджет',icon:'💑'};
+  const settings={secret,config:{projectId:'test-project',apiKey:'key',authDomain:'test-project.firebaseapp.com'},joinOnly:false};
+  const record=registry.sharedRegistryRecord(budget,settings);
+  assert.ok(record);
+  assert.equal(registry.sharedRegistryRecord({...budget,type:'personal'},settings),null);
+  assert.equal(registry.sharedRegistryRecord(budget,{...settings,joinOnly:true}),null);
+  assert.equal(registry.validSharedRegistryRecord({...record,secret:'short'}),false);
+  assert.equal(registry.validSharedRegistryRecord({...record,authDomain:'https://evil.example'}),false);
+  assert.equal(registry.matchingSharedRoom(budget,settings,record),true);
+  assert.equal(registry.matchingSharedRoom(budget,{...settings,config:{...settings.config,projectId:'other'}},record),false);
+  assert.equal(registry.sharedRegistryConfig(record).projectId,'test-project');
+  assert.ok(html.includes("'users',uid,'sharedBudgetLinks'"));
+  assert.ok(html.includes('joinOnly:true'));
+  assert.ok(html.includes('id="linkSharedBudgetsBtn"'));
+  assert.ok(html.includes('id="deviceRefreshSharedBtn"'));
+  assert.ok(rules.includes('match /users/{uid}/sharedBudgetLinks/{linkId}'));
+  assert.ok(rules.includes('allow get, list: if ownsLinks();'));
+  assert.ok(rules.includes('allow create, update: if ownsLinks() && validLink();'));
 }

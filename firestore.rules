@@ -101,6 +101,29 @@ service cloud.firestore {
       allow create: if canAccess() && validPhoto(photoId);
       allow list, update, delete: if false;
     }
+    // Private directory of shared-room capabilities; never list shared rooms globally.
+    match /users/{uid}/sharedBudgetLinks/{linkId} {
+      function ownsLinks() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'google.com';
+      }
+      function validLink() {
+        let d = request.resource.data;
+        return linkId.matches('room_[a-f0-9]{64}')
+          && d.keys().hasAll(['secret','projectId','apiKey','authDomain','appId','name','icon'])
+          && d.keys().hasOnly(['secret','projectId','apiKey','authDomain','appId','name','icon'])
+          && d.secret is string && d.secret.matches('[a-fA-F0-9]{64}')
+          && d.projectId is string && d.projectId.matches('[a-z0-9][a-z0-9-]{0,62}')
+          && d.apiKey is string && d.apiKey.size() > 0 && d.apiKey.size() <= 200
+          && d.authDomain is string && d.authDomain.matches('[a-zA-Z0-9.-]{1,253}')
+          && d.appId is string && d.appId.size() <= 200
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 32
+          && d.icon is string && d.icon.size() > 0 && d.icon.size() <= 16;
+      }
+      allow get, list: if ownsLinks();
+      allow create, update: if ownsLinks() && validLink();
+      allow delete: if ownsLinks() && linkId.matches('room_[a-f0-9]{64}');
+    }
     match /users/{uid}/personalBudgets/{budgetId} {
       function isOwner() {
         return request.auth != null
