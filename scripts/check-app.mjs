@@ -766,7 +766,7 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('categoryVisual(cat)'));
   assert.ok(html.includes("document.querySelector('.sheet-backdrop.open,dialog[open]')"));
   assert.ok(html.includes('pendingLocalSync||syncConflictInfo||localSaveFailed'));
-  assert.ok(html.includes("const APP_VERSION='1.6.3'"));
+  assert.ok(html.includes("const APP_VERSION='1.6.4'"));
 }
 
 {
@@ -806,6 +806,34 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('.text-sm {font-size:15px;line-height:1.45}'));
   assert.ok(html.includes('select, textarea {font-size:16px;line-height:1.45}'));
   assert.ok(html.includes('font-size:clamp(11px,3vw,13px)'));
-  assert.ok(html.includes('budget-preview-pwa-v53'));
-  assert.ok(sw.includes('budget-preview-pwa-v53'));
+  assert.ok(html.includes('budget-preview-pwa-v54'));
+  assert.ok(sw.includes('budget-preview-pwa-v54'));
+}
+
+{
+  // Exercise the real navigation function in an isolated mocked UI.
+  const calls=[],placeholder={id:'temporary'},existing={id:'shared'};
+  const context=vm.createContext({
+    accountWorkspace:null,accountRestoreAllowed:true,state:placeholder,
+    temporaryWelcomeBudgets:new WeakSet([placeholder]),
+    document:{body:{dataset:{}}},
+    window:{location:{href:'https://example.com/app/'},history:{replaceState:(_a,_b,url)=>calls.push(url)},scrollTo:()=>{}},
+    URL,rememberWorkspaceMode:mode=>calls.push(mode),renderWelcomeActions:()=>{},
+    showBudgetWorkspace:()=>calls.push('workspace'),switchTab:name=>calls.push(name),
+    openSettingsSection:name=>calls.push(name)
+  });
+  const open=vm.runInContext(between('    function openDeviceBudgetWorkspace(', '    function showBudgetWorkspace(')+'\nopenDeviceBudgetWorkspace',context);
+  open();
+  assert.equal(context.document.body.dataset.deviceBudgets,'true');
+  assert.equal(context.accountRestoreAllowed,false);
+  assert.ok(calls.some(x=>String(x).endsWith('#device-budgets')));
+  context.state=existing;calls.length=0;open();
+  assert.deepEqual(calls,['device','workspace','cloud','budgets']);
+  context.accountWorkspace={uid:'owner'};calls.length=0;open();assert.equal(calls.length,0);
+  assert.ok(html.includes('leaveAccountWorkspace(false,true)'));
+  assert.ok(html.includes('id="deviceJoinBudgetBtn"'));
+  assert.ok(html.includes('id="deviceReturnGoogleBtn"'));
+  assert.ok(html.includes('if(explicitDeviceBudgets&&!invitationAccepted)openDeviceBudgetWorkspace()'));
+  assert.ok(html.includes('const projects=availableDeviceCloudProjects()'));
+  assert.ok(html.includes('projectId?availableDeviceCloudProjects().get(projectId)'));
 }
