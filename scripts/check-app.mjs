@@ -766,7 +766,7 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('categoryVisual(cat)'));
   assert.ok(html.includes("document.querySelector('.sheet-backdrop.open,dialog[open]')"));
   assert.ok(html.includes('pendingLocalSync||syncConflictInfo||localSaveFailed'));
-  assert.ok(html.includes("const APP_VERSION='1.6.1'"));
+  assert.ok(html.includes("const APP_VERSION='1.6.2'"));
 }
 
 {
@@ -778,4 +778,24 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('max-height:100%;min-height:0;margin:0!important;box-sizing:border-box;overflow-y:auto;'));
   assert.ok(html.includes('.sheet-backdrop.open > .bottom-sheet{transform:none}'));
   assert.ok(!html.includes('transform:translate(-50%,65vh)'));
+}
+
+{
+  const checks=vm.runInNewContext(between('    function budgetDeletionRevisionMatches(', '    async function deleteBudgetFromWorkspace(')+'\n({budgetDeletionRevisionMatches,cachedBudgetWasDeleted})');
+  const b={id:'x',name:'budget'}, baseline={revision:2,remotePayload:'remote',localPayload:JSON.stringify(b)};
+  assert.equal(checks.budgetDeletionRevisionMatches(null,null),true);
+  assert.equal(checks.budgetDeletionRevisionMatches({revision:2,payload:'remote'},baseline),true);
+  assert.equal(checks.budgetDeletionRevisionMatches({revision:3,payload:'remote'},baseline),false);
+  assert.equal(checks.budgetDeletionRevisionMatches({revision:2,payload:'remote'},null),false);
+  const settings={kind:'account',docId:'x'};
+  assert.equal(checks.cachedBudgetWasDeleted(b,settings,new Set(),baseline,false),true);
+  assert.equal(checks.cachedBudgetWasDeleted(b,settings,new Set(['x']),baseline,false),false);
+  assert.equal(checks.cachedBudgetWasDeleted(b,settings,new Set(),baseline,true),false);
+  assert.equal(checks.cachedBudgetWasDeleted({...b,name:'changed'},settings,new Set(),baseline,false),false);
+  assert.ok(html.includes('data-action="delete-space"'));
+  assert.ok(html.includes('tx.delete(ref)'));
+  assert.ok(!html.includes('!accountWorkspace && spacesStore.spaces.length > 1'));
+  assert.ok(html.includes('--app-font: Arial, Roboto'));
+  assert.ok(html.includes('.font-extrabold{font-weight:700}'));
+  assert.ok(rules.includes("allow delete: if isOwner() && budgetId.matches('[a-f0-9]{64}');"));
 }

@@ -127,7 +127,7 @@ service cloud.firestore {
       allow update: if isOwner() && budgetId.matches('[a-f0-9]{64}')
         && validBudget() && resource.data.revision is int
         && request.resource.data.revision == resource.data.revision + 1;
-      allow delete: if false;
+      allow delete: if isOwner() && budgetId.matches('[a-f0-9]{64}');
     }
   }
 }
