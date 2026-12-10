@@ -724,3 +724,30 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('class="history-month bg-white'));
   assert.ok(html.includes("titleAuto:document.getElementById"));
 }
+
+{
+  const custom=vm.runInNewContext(financialFunctions+between('    function normalizeCategoryLimits(', '    function renderCategoryLimits(')+'\n({normalizeCustomCategories,normalizeExpenseCategory,expenseCategories,normalizeCategoryLimits})',{CATEGORIES:[{id:'other',label:'Другое',icon:'📦'}]});
+  const id='custom_'+'a'.repeat(24);
+  const c={id,label:'Кофе',icon:'☕',archived:true};
+  assert.equal(custom.normalizeCustomCategories([c,c])[0].label,'Кофе');
+  assert.equal(custom.normalizeCustomCategories([c,c]).length,1);
+  assert.equal(custom.normalizeExpenseCategory(id),id);
+  assert.equal(custom.expenseCategories({customCategories:[c],bills:[{category:id}]}).find(x=>x.id===id).archived,true);
+  assert.equal(custom.normalizeCategoryLimits({[id]:500})[id],500);
+  assert.equal(custom.expenseCategories({bills:[{category:id}]}).find(x=>x.id===id).archived,true);
+  const merged=concurrentMerge({...concurrentBase,customCategories:[]},{...concurrentBase,customCategories:[c]},{...concurrentBase,customCategories:[]});
+  assert.equal(merged.customCategories[0].label,'Кофе');
+  const undo=vm.runInNewContext(between('    function undoMatches(', '    function renderExpenseUndo(')+'\nundoMatches');
+  const record={scope:'A',month:'2026-12',currency:'UAH',expires:100,bill:{id:'x',photoRefs:['a'.repeat(48)]}};
+  assert.equal(undo(record,'A','2026-12','UAH',[],99),true);
+  assert.equal(undo(record,'A','2026-12','UAH',[],100),false);
+  assert.equal(undo(record,'B','2026-12','UAH',[],99),false);
+  assert.equal(undo(record,'A','2026-11','UAH',[],99),false);
+  assert.equal(undo(record,'A','2026-12','EUR',[],99),false);
+  assert.equal(undo(record,'A','2026-12','UAH',[{id:'x'}],99),false);
+  assert.ok(html.includes('id="goalDeadlineInput" class="feature-control" type="date"'));
+  assert.ok(html.includes('input.showPicker()'));
+  assert.ok(html.includes('id="settings-categories"'));
+  assert.ok(html.includes('id="dashboardApplePayBtn"'));
+  assert.ok(html.includes('id="expenseUndoBar"'));
+}

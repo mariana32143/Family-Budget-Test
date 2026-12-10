@@ -238,6 +238,21 @@
     #goalSourceDialog:not([open]){display:none!important}
     #goalSourceDialog::backdrop{background:#0f172abf}
     #incomeRecipientWrap[hidden]{display:none!important}
+    #dashboardApplePayBtn[hidden],#expenseUndoBar[hidden],#goalDeleteBtn[hidden],#categoryArchiveBtn[hidden]{display:none!important}
+    #dashboardApplePayBtn {display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
+    #dashboardApplePayBtn strong{font-size:13px}
+    #expenseUndoBar {position:fixed;bottom:calc(85px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(92vw,440px);z-index:90;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:18px;background:#1e293b;color:#fff;box-shadow:0 8px 30px #0005}
+    #expenseUndoBar button {flex:none;min-height:40px;color:#a7f3d0;font-weight:800;padding:6px 10px;border:1px solid #a7f3d066;border-radius:10px}
+    #expenseUndoBar span {min-width:0;overflow-wrap:anywhere;font-size:13px}
+    body[data-landing="true"] #expenseUndoBar {display:none!important}
+    #goalEditorDialog,#customCategoryDialog {position:fixed;inset:0;margin:auto;width:min(94vw,480px);max-height:90vh;max-height:90dvh;overflow:auto;color:inherit}
+    #goalEditorDialog:not([open]),#customCategoryDialog:not([open]){display:none!important}
+    #goalEditorDialog::backdrop,#customCategoryDialog::backdrop{background:#0f172abf}
+    .editor-field {display:grid;gap:5px;min-width:0}
+    .editor-field input,.editor-field select {width:100%;min-width:0}
+    .category-manager-row {display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .category-manager-row strong{overflow-wrap:anywhere;min-width:0}
+    @media(min-width:1000px) and (pointer:fine){#dashboardApplePayBtn{grid-column:1/-1}}
     @media(min-width:1000px) and (pointer:fine){
       body[data-landing="false"] > main {max-width:1120px!important;padding-left:24px;padding-right:24px}
       #tab-overview:not(.hidden) {display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px}
@@ -429,7 +444,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <p class="feature-hint">Можно начать без аккаунта. Локальные данные остаются в этом браузере.</p>
       <button id="welcomeShareBtn" type="button" class="feature-button">Поделиться приложением</button>
       <button id="welcomeInstallBtn" type="button" class="feature-button">📱 Как установить приложение</button>
-      <p class="feature-hint">Версия 1.4.0</p>
+      <p class="feature-hint">Версия 1.5.0</p>
     </div>
   </section>
   <dialog id="welcomeInstallDialog" class="feature-card" aria-labelledby="welcomeInstallTitle">
@@ -451,6 +466,29 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 </div></div><p class="feature-hint">Схемы меню основаны на предоставленных скриншотах. Если оригиналы доступны, они отображаются вместо схем.</p></div>
   </dialog>
   <dialog id="goalSourceDialog" class="feature-card" aria-labelledby="goalSourceTitle"><div class="feature-between"><h2 id="goalSourceTitle" class="feature-title">Пополнить цель</h2><button type="button" id="closeGoalSourceBtn" class="feature-button">Закрыть ✕</button></div><button type="button" id="goalBudgetSourceBtn" class="feature-button primary">Из бюджета</button><p class="feature-hint">Уменьшает доступный остаток после оплаты.</p><button type="button" id="goalExternalSourceBtn" class="feature-button">Внешние деньги</button><p class="feature-hint">Не изменяет доходы и расходы бюджета.</p></dialog>
+  <dialog id="goalEditorDialog" class="feature-card" aria-labelledby="goalEditorTitle">
+    <div class="feature-between"><h2 id="goalEditorTitle" class="feature-title">Новая цель</h2><button type="button" id="closeGoalEditorBtn" class="feature-button">Закрыть ✕</button></div>
+    <form id="goalEditorForm" class="space-y-3">
+      <label class="editor-field"><span class="text-xs font-bold">Название цели</span><input id="goalTitleInput" class="feature-control" maxlength="80" required placeholder="Например: отпуск"></label>
+      <label class="editor-field"><span class="text-xs font-bold">Целевая сумма (<span data-currency-symbol>₴</span>)</span><input id="goalTargetInput" class="feature-control" type="number" inputmode="decimal" min="0.01" max="1000000000" step="0.01" required></label>
+      <label class="editor-field"><span class="text-xs font-bold">Начальные и архивные накопления (<span data-currency-symbol>₴</span>)</span><input id="goalInitialInput" class="feature-control" type="number" inputmode="decimal" min="0" max="1000000000" step="0.01" required></label>
+      <p class="feature-hint">Не включайте сюда взносы из бюджета и отдельные внешние пополнения — они учитываются автоматически.</p>
+      <label class="editor-field"><span class="text-xs font-bold">Желаемая дата достижения (необязательно)</span><input id="goalDeadlineInput" class="feature-control" type="date"></label>
+      <div class="feature-grid"><button type="button" id="goalCalendarBtn" class="feature-button">📅 Календарь</button><button type="button" id="goalClearDateBtn" class="feature-button">Без даты</button></div>
+      <button type="submit" class="feature-button primary w-full">Сохранить цель</button>
+      <button type="button" id="goalDeleteBtn" class="feature-button feature-negative w-full" hidden>Удалить цель</button>
+    </form>
+  </dialog>
+  <dialog id="customCategoryDialog" class="feature-card" aria-labelledby="customCategoryTitle">
+    <div class="feature-between"><h2 id="customCategoryTitle" class="feature-title">Новая категория</h2><button type="button" id="closeCategoryEditorBtn" class="feature-button">Закрыть ✕</button></div>
+    <form id="customCategoryForm" class="space-y-3">
+      <label class="editor-field"><span class="text-xs font-bold">Название</span><input id="customCategoryName" class="feature-control" required maxlength="40" placeholder="Например: Кофе"></label>
+      <label class="editor-field"><span class="text-xs font-bold">Значок</span><select id="customCategoryIcon" class="feature-control"></select></label>
+      <button type="submit" class="feature-button primary w-full">Сохранить категорию</button>
+      <button type="button" id="categoryArchiveBtn" class="feature-button w-full" hidden>Скрыть категорию</button>
+    </form>
+  </dialog>
+  <div id="expenseUndoBar" hidden role="status" aria-live="polite"><span id="expenseUndoText"></span><button type="button" id="expenseUndoBtn">Отменить</button></div>
   <!-- Контейнер всплывающих уведомлений -->
   <div id="toastContainer" aria-live="polite" aria-atomic="false"></div>
 
@@ -548,6 +586,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         <button type="button" id="dashboardAddExpenseBtn" class="feature-button primary expense-action">＋ Расход</button>
       </div>
       <button type="button" id="dashboardDraftBtn" class="feature-button w-full" hidden>Продолжить черновик расхода →</button>
+      <button type="button" id="dashboardApplePayBtn" class="feature-button" hidden><span>💳 <strong>Покупки Apple Pay</strong><span id="dashboardApplePayHint" class="block feature-hint"></span></span><span id="dashboardApplePayCount" class="px-2 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold"></span><span aria-hidden="true">›</span></button>
       <!-- Карточка доходов (поддерживает совместный и личный режим + доп. доходы) -->
       <div class="bg-white rounded-[28px] p-4 sm:p-5 border border-slate-200/70 shadow-xs space-y-4">
         <div class="flex items-start justify-between gap-2">
@@ -957,7 +996,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     </section>
     <!-- Настройки, облако и PWA -->
     <section id="tab-cloud" class="hidden space-y-4">
-      <div class="feature-card settings-heading"><h2 class="feature-title">Настройки</h2><p class="feature-hint">Выберите раздел, чтобы открыть настройки. Версия 1.4.0.</p></div>
+      <div class="feature-card settings-heading"><h2 class="feature-title">Настройки</h2><p class="feature-hint">Выберите раздел, чтобы открыть настройки. Версия 1.5.0.</p></div>
       <details class="feature-card settings-disclosure" id="settings-account">
         <summary><span class="settings-icon" aria-hidden="true">👤</span><span class="settings-label">Аккаунт Google</span><span class="settings-chevron" aria-hidden="true"></span></summary>
         <div class="settings-content">
@@ -1059,6 +1098,10 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         </div>
       </details>
 
+      <details class="feature-card settings-disclosure" id="settings-categories">
+        <summary><span class="settings-icon" aria-hidden="true">🏷️</span><span class="settings-label">Мои категории расходов</span><span class="settings-chevron" aria-hidden="true"></span></summary>
+        <div class="settings-content"><div class="feature-card"><p class="feature-hint">Категории относятся к открытому бюджету, синхронизируются с ним и доступны в статистике. Скрытые категории остаются в старых расходах.</p><button type="button" id="newCustomCategoryBtn" class="feature-button primary">＋ Создать категорию</button><div id="customCategoryList" class="space-y-2"></div></div></div>
+      </details>
       <details class="feature-card settings-disclosure" id="settings-cloud">
         <summary><span class="settings-icon" aria-hidden="true">☁️</span><span class="settings-label">Облако и приглашения</span><span class="settings-chevron" aria-hidden="true"></span></summary>
         <div class="settings-content">
@@ -1603,7 +1646,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     const SPACES_STORE_KEY = 'couple_budget_spaces_v2';
     const CLOUD_SETTINGS_KEY = 'couple_budget_cloud_settings_v1';
     const CLIENT_ID_KEY = 'couple_budget_client_id_v1';
-    const CACHE_VERSION = 'budget-preview-pwa-v48';
+    const CACHE_VERSION = 'budget-preview-pwa-v49';
 
     const CATEGORIES = [
       { id: 'housing', label: 'Жильё и коммуналку', icon: '🏠' },
@@ -1709,7 +1752,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         extraIncomes: [],
         bills: DEFAULT_BILLS.map(b => ({ ...b })),
         history: [],
-        categoryLimits: {}, goals: [],
+        categoryLimits: {}, goals: [], customCategories: [],
         updatedBy: '',
         updatedAt: Date.now()
       };
@@ -1765,6 +1808,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         extraIncomes: extraList,
         bills: billsList,
         categoryLimits: normalizeCategoryLimits(raw.categoryLimits),
+        customCategories: normalizeCustomCategories(raw.customCategories),
         goals: normalizeGoals(raw.goals),
         history: Array.isArray(raw.history)
           ? raw.history
@@ -1894,7 +1938,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         || (Number(budget.incomeCombined) || 0) > 0
         || (budget.extraIncomes || []).length > 0
         || (budget.history || []).length > 0
-        || Object.keys(budget.categoryLimits || {}).length > 0 || (budget.goals || []).length > 0
+        || Object.keys(budget.categoryLimits || {}).length > 0 || (budget.goals || []).length > 0 || (budget.customCategories||[]).length>0
         || (budget.bills || []).length !== DEFAULT_BILLS.length
         || (budget.bills || []).some(bill => {
           const defaults = DEFAULT_BILLS.find(item => item.id === bill.id);
@@ -1949,7 +1993,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         return result;
       }
       const fields=['name','icon','type','incomeMode','partner1Name','partner2Name','incomePartner1','incomePartner2','incomeCombined','dismissedMonthBannerKey'];
-      const tracked=[...fields,'bills','extraIncomes','history','categoryLimits','goals'];
+      const tracked=[...fields,'bills','extraIncomes','history','categoryLimits','goals','customCategories'];
       // Month rollover can reset recurring bills; never merge edits across a concurrent rollover.
       if(local.monthKey!==base.monthKey||remote.monthKey!==base.monthKey){
         if(local.monthKey!==remote.monthKey||
@@ -1957,7 +2001,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       }
       const result={...remote,id:local.id,roomCode:local.roomCode,updatedAt:local.updatedAt,updatedBy:local.updatedBy};
       for(const k of fields)result[k]=choose(base[k],local[k],remote[k]);
-      for(const k of ['bills','extraIncomes','goals'])result[k]=mergeRows(base[k]||[],local[k]||[],remote[k]||[]);
+      for(const k of ['bills','extraIncomes','goals','customCategories'])result[k]=mergeRows(base[k]||[],local[k]||[],remote[k]||[]);
+      if(result.customCategories.length>100)return null;
       result.history=mergeRows(base.history||[],local.history||[],remote.history||[],'monthKey').sort((a,b)=>a.monthKey.localeCompare(b.monthKey));
       if(result.history.length>36)return null;
       result.categoryLimits=mergeRecord(base.categoryLimits||{},local.categoryLimits||{},remote.categoryLimits||{});
@@ -1977,7 +2022,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         extraIncomes: budget.extraIncomes || [],
         bills: budget.bills || [],
         history: budget.history || [],
-        categoryLimits: budget.categoryLimits || {}, goals: budget.goals || []
+        categoryLimits: budget.categoryLimits || {}, goals: budget.goals || [], customCategories: budget.customCategories||[]
       });
       return JSON.stringify(projection(left)) === JSON.stringify(projection(right));
     }
@@ -2119,7 +2164,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
 
     function getCategoryMeta(catId) {
       if(isGoalCategory(catId)){const goal=(state.goals||[]).find(g=>goalCategory(g.id)===catId);return {id:catId,label:goal?.title||'Архивная цель',icon:'🎯'};}
-      return CATEGORIES.find(c=>c.id===catId)||CATEGORIES[CATEGORIES.length-1];
+      return expenseCategories(state).find(c=>c.id===catId)||CATEGORIES[CATEGORIES.length-1];
     }
 
     function getExtraIncomeMeta(catId) {
@@ -2164,9 +2209,16 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     }
     function isGoalCategory(value) { return typeof value==='string' && /^saving:[A-Za-z0-9_-]{1,80}$/.test(value); }
     function goalCategory(id) { return 'saving:'+id; }
+    function isCustomCategory(value){return typeof value==='string'&&/^custom_[a-f0-9]{24}$/.test(value);}
+    function customCategoryIcons(){return ['🏷️','☕','🍽️','🛒','🚗','🏠','💡','📱','💻','🎮','🎬','🎵','📚','🎨','💊','🐾','👕','🧴','🧰','🎁','✈️','🏋️','🌱','🧾','💳','📦','⭐'];}
+    function normalizeCustomCategories(raw){
+      if(!Array.isArray(raw))return [];
+      const seen=new Set();
+      return raw.filter(c=>c&&isCustomCategory(c.id)&&typeof c.label==='string'&&c.label.trim()).filter(c=>{if(seen.has(c.id))return false;seen.add(c.id);return true;}).slice(0,100).map(c=>({id:c.id,label:c.label.trim().slice(0,40),icon:customCategoryIcons().includes(c.icon)?c.icon:'🏷️',archived:c.archived===true}));
+    }
     function normalizeExpenseCategory(value) {
       if(value==='vaping')value='other_habits';
-      return CATEGORIES.some(c=>c.id===value)||isGoalCategory(value)?value:'other';
+      return CATEGORIES.some(c=>c.id===value)||isGoalCategory(value)||isCustomCategory(value)?value:'other';
     }
     function goalPaidCents(bills,goalId) {
       return (bills||[]).reduce((sum,b)=>sum+(b.paid&&b.category===goalCategory(goalId)?moneyCents(b.amount):0),0);
@@ -2189,7 +2241,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       return (goals||[]).map(g=>({...g,saved:(moneyCents(g.saved)+(expired||[]).reduce((sum,e)=>sum+goalPaidCents(e.bills,g.id),0))/100}));
     }
     function expenseCategories(budget) {
-      const list=[...CATEGORIES];
+      const list=[...CATEGORIES,...normalizeCustomCategories(budget.customCategories)];
       const known=new Set(list.map(c=>c.id));
       for(const g of budget.goals||[]){
         const id=goalCategory(g.id);
@@ -2197,6 +2249,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       }
       for(const b of [...(budget.bills||[]),...(budget.history||[]).flatMap(e=>e.bills||[])]){
         if(isGoalCategory(b.category)&&!known.has(b.category)){list.push({id:b.category,label:'Архивная цель',icon:'🎯'});known.add(b.category);}
+        if(isCustomCategory(b.category)&&!known.has(b.category)){list.push({id:b.category,label:'Категория из архива',icon:'🏷️',archived:true});known.add(b.category);}
       }
       return list;
     }
@@ -2663,6 +2716,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('dashboardIncomeTotal').textContent=formatMoney(totalIncome);
       document.getElementById('dashboardBaseIncome').textContent=formatMoney(getBaseIncome());
       document.getElementById('dashboardDraftBtn').hidden=!readExpenseDraft();
+      renderCustomCategories();renderExpenseUndo();
       document.getElementById('statTotalIncome').textContent = formatMoney(totalIncome);
       document.getElementById('statCashOnHand').textContent = formatMoney(cashOnHand);
       document.getElementById('statProjectedLeft').textContent = formatMoney(projectedLeft);
@@ -2759,7 +2813,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         <div class="feature-between feature-hint"><span>Оплачено</span><span>${formatMoney(r.paid)}</span></div><div class="feature-track"><div class="feature-fill paid" style="width:${r.paid/max*100}%"></div></div></div>`).join('');
     }
     function normalizeCategoryLimits(raw) {
-      return Object.fromEntries(CATEGORIES.map(c=>[c.id,c.id==='other_habits'?Math.min(1e9,(moneyCents(raw?.other_habits)+moneyCents(raw?.vaping))/100):normalizeMoney(raw?.[c.id])]).filter(([,v])=>v>0));
+      return Object.fromEntries([...CATEGORIES.map(c=>c.id),...Object.keys(raw||{}).filter(isCustomCategory)].map(id=>[id,id==='other_habits'?Math.min(1e9,(moneyCents(raw?.other_habits)+moneyCents(raw?.vaping))/100):normalizeMoney(raw?.[id])]).filter(([,v])=>v>0));
     }
     function goalDeadline(value){
       if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return '';
@@ -2783,7 +2837,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     }
     function renderCategoryLimits() {
       const root=document.getElementById('categoryLimitList');
-      const categories=CATEGORIES.filter(c=>state.categoryLimits?.[c.id]>0);
+      const categories=expenseCategories(state).filter(c=>!isGoalCategory(c.id)&&state.categoryLimits?.[c.id]>0);
       root.innerHTML=categories.length?categories.map(c=>{
         const v=categoryLimitStats(state,c.id);
         return `<div class="feature-row"><div class="feature-between"><strong>${c.icon} ${escapeHtml(c.label)}</strong><button type="button" data-limit-edit="${escapeHtml(c.id)}" class="feature-button">Изменить</button></div>
@@ -3621,13 +3675,23 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(!/^[a-f0-9]{64}$/.test(token)||!session.authUid||!session.projectId)throw Error('INVALID_DEVICE');
       return 'https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(session.projectId)+'/databases/(default)/documents/paymentImportOwners/'+encodeURIComponent(session.authUid)+'/devices/'+token+'/operations';
     }
+    function applePayPendingCount(operations){return operations.filter(op=>!parseApplePayRaw(op.data.raw)?.test).length;}
+    function renderDashboardApplePay(){
+      const btn=document.getElementById('dashboardApplePayBtn'),session=syncSession;
+      const known=Boolean(session&&activeCloudSession(session)&&session.applePayPendingCount!==undefined);
+      const count=known?session.applePayPendingCount:0;
+      btn.hidden=!known||count===0;
+      if(!btn.hidden){document.getElementById('dashboardApplePayCount').textContent=String(count);document.getElementById('dashboardApplePayHint').textContent=applePayReady(session)?'Ожидают обработки · открыть':'Последняя проверка · требуется синхронизация';}
+    }
     function clearApplePayUi(){
+      document.getElementById('dashboardApplePayBtn').hidden=true;
       document.getElementById('applePayDevices').replaceChildren();
       document.getElementById('applePayQueue').replaceChildren();
       document.getElementById('applePayStatus').textContent='Подключите бюджет к облаку.';
     }
     function renderApplePayAvailability(){
       const session=syncSession,ready=applePayReady(session);
+      renderDashboardApplePay();
       document.getElementById('applePayConnectBtn').disabled=!ready||Boolean(session?.applePayBusy);
       document.getElementById('applePayRefreshBtn').disabled=!ready||Boolean(session?.applePayBusy);
       if(!ready&&!session?.applePayBusy)document.getElementById('applePayStatus').textContent='Импорт доступен после успешной синхронизации бюджета.';
@@ -3683,6 +3747,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     }
     function drawApplePayQueue(session,devices,operations){
       if(!activeCloudSession(session))return;
+      session.applePayPendingCount=applePayPendingCount(operations);renderDashboardApplePay();
       const devEl=document.getElementById('applePayDevices'),opEl=document.getElementById('applePayQueue');
       devEl.replaceChildren();opEl.replaceChildren();
       for(const device of devices){
@@ -3707,7 +3772,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           if(data.date.slice(0,7)!==state.monthKey)row.append(applePayHint('Операция относится к другому месяцу; импорт заблокирован.'));
           else{
             const select=document.createElement('select');select.className='feature-button';select.setAttribute('aria-label','Категория расхода');
-            for(const cat of CATEGORIES){const option=document.createElement('option');option.value=cat.id;option.textContent=cat.icon+' '+cat.label;select.append(option);}
+            for(const cat of expenseCategories(state).filter(c=>!isGoalCategory(c.id)&&!c.archived)){const option=document.createElement('option');option.value=cat.id;option.textContent=cat.icon+' '+cat.label;select.append(option);}
             select.value=applePayCategory(data.merchant);row.append(select);
             const amount=document.createElement('input');amount.type='number';amount.min='0.01';amount.step='.01';amount.className='feature-button';amount.setAttribute('aria-label','Сумма в валюте бюджета');amount.placeholder='Сумма в '+state.currency;
             const currency=state.currency,month=state.monthKey;
@@ -3730,7 +3795,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('applePayStatus').textContent='Подключений: '+devices.filter(d=>d.data.enabled).length+' · Ожидают проверки: '+operations.length+'.';
     }
     async function importApplePayOperation(session,op,category,amount,currency,month,automatic=false){
-      if(!applePayReady(session)||!CATEGORIES.some(c=>c.id===category)||!moneyCents(amount)||!applePayDeviceMatches(session,op.device.data))throw Error('IMPORT_NOT_READY');
+      if(!applePayReady(session)||!expenseCategories(state).some(c=>c.id===category&&!c.archived&&!isGoalCategory(c.id))||!moneyCents(amount)||!applePayDeviceMatches(session,op.device.data))throw Error('IMPORT_NOT_READY');
       const api=session.api,expected=session.baseline,id=await applePayBillId(op.device.ref.id,op.ref.id);
       return api.runTransaction(session.db,async tx=>{
         const [budgetSnap,operationSnap,deviceSnap]=await Promise.all([tx.get(session.ref),tx.get(op.ref),tx.get(op.device.ref)]);
@@ -3738,6 +3803,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         const record=operationSnap.data();if(record.status!=='pending')return false;
         const data=parseApplePayRaw(record.raw),remote=budgetSnap.data(),budget=JSON.parse(remote.payload);
         if(!data||data.test||record.raw!==op.data.raw||remote.revision!==expected.revision||remote.payload!==expected.remotePayload||budget.monthKey!==month||data.date.slice(0,7)!==month||normalizeCurrency(budget.currency)!==currency||!Array.isArray(budget.bills))throw Error('IMPORT_REVIEW_REQUIRED');
+        if(!expenseCategories(budget).some(c=>c.id===category&&!c.archived&&!isGoalCategory(c.id)))throw Error('CATEGORY_CHANGED');
         if(automatic&&!applePayCanAuto(data,deviceSnap.data(),{currency:normalizeCurrency(budget.currency),monthKey:budget.monthKey}))throw Error('AUTO_DISABLED');
         if(!budget.bills.some(b=>b.id===id)){
           budget.bills.unshift({id,title:data.merchant,amount,category,paid:true,oneTime:true,purchaseDate:data.date});
@@ -3847,13 +3913,20 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     function refreshExpenseCategories(){
       const categories=expenseCategories(state);
       const expense=document.getElementById('expenseCategorySelect'),filter=document.getElementById('categoryFilterSelect');
-      const options=categories.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.icon+' '+c.label)+'</option>').join('');
+      const options=categories.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.icon+' '+c.label+(c.archived?' (скрыта)':''))+'</option>').join('');
       const old=expense.value;
       if(expense.dataset.categoryOptions!==options){expense.innerHTML=options;expense.dataset.categoryOptions=options;}
       expense.value=categories.some(c=>c.id===old)?old:'housing';
       if(categoryFilter!=='all'&&!categories.some(c=>c.id===categoryFilter))categoryFilter='all';
       if(filter.dataset.categoryOptions!==options){filter.innerHTML='<option value="all">Все категории</option>'+options;filter.dataset.categoryOptions=options;}
       filter.value=categoryFilter;
+      const limits=document.getElementById('newLimitCategory'),limitOld=limits.value,limitOptions=categories.filter(c=>!isGoalCategory(c.id)&&(!c.archived||state.categoryLimits?.[c.id]>0)).map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.icon+' '+c.label)+'</option>').join('');
+      if(limits.dataset.categoryOptions!==limitOptions){limits.innerHTML=limitOptions;limits.dataset.categoryOptions=limitOptions;if([...limits.options].some(o=>o.value===limitOld))limits.value=limitOld;}
+      updateArchivedExpenseOptions();
+    }
+    function updateArchivedExpenseOptions(){
+      const select=document.getElementById('expenseCategorySelect');const archived=new Set(expenseCategories(state).filter(c=>c.archived).map(c=>c.id));
+      for(const option of select.options){option.disabled=archived.has(option.value)&&option.value!==select.value;option.hidden=option.disabled;}
     }
     function populateSelects(){
       refreshExpenseCategories();
@@ -4183,7 +4256,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         document.getElementById('expenseTitleInput').dataset.autoTitle=String(draft.titleAuto===true);
         document.getElementById('expenseDraftStatus').textContent='Черновик восстановлен с устройства. Проверьте данные и продолжайте добавлять фото.';
       }
-      renderExpenseKind();
+      renderExpenseKind();updateArchivedExpenseOptions();
       document.querySelector('#expenseForm button[type="submit"]').disabled=session.loading;
       renderExpensePhotos(session);
       saveExpenseDraft(session);
@@ -4276,6 +4349,37 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       const items=refs.filter(ref=>validPurchasePhotoRef(ref)&&purchasePhotoRefs(state).includes(ref)).map(ref=>({ref}));
       openPurchaseGallery(items);
     }
+    let expenseUndo=null,expenseUndoTimer=null;
+    function undoMatches(record,scope,month,currency,bills,now=Date.now()){
+      return Boolean(record&&record.scope===scope&&record.month===month&&record.currency===currency&&now<record.expires&&!bills.some(b=>b.id===record.bill.id));
+    }
+    function renderExpenseUndo(){
+      const bar=document.getElementById('expenseUndoBar');
+      const visible=undoMatches(expenseUndo,purchasePhotoScope(),state.monthKey,normalizeCurrency(state.currency),state.bills);
+      bar.hidden=!visible;if(visible)document.getElementById('expenseUndoText').textContent='Удалён расход «'+expenseUndo.bill.title+'»';
+    }
+    function finishExpenseUndo(){
+      const record=expenseUndo;expenseUndo=null;clearTimeout(expenseUndoTimer);expenseUndoTimer=null;
+      if(record&&record.scope===purchasePhotoScope()&&record.month===state.monthKey&&record.currency===normalizeCurrency(state.currency)){
+        for(const ref of billPhotoRefs(record.bill))discardUnreferencedPhoto(record.scope,ref);
+      }
+      renderExpenseUndo();
+    }
+    function deleteExpenseWithUndo(id){
+      const index=state.bills.findIndex(b=>b.id===id);if(index<0)return;
+      finishExpenseUndo();
+      expenseUndo={scope:purchasePhotoScope(),month:state.monthKey,currency:normalizeCurrency(state.currency),bill:JSON.parse(JSON.stringify(state.bills[index])),index,expires:Date.now()+15000};
+      state.bills=state.bills.filter(b=>b.id!==id);
+      expenseUndoTimer=setTimeout(finishExpenseUndo,15000);
+      commitStateChange('удаление расхода');renderExpenseUndo();
+    }
+    function restoreDeletedExpense(){
+      const record=expenseUndo;
+      if(!undoMatches(record,purchasePhotoScope(),state.monthKey,normalizeCurrency(state.currency),state.bills)){finishExpenseUndo();showToast('Восстановление больше недоступно.','info');return;}
+      expenseUndo=null;clearTimeout(expenseUndoTimer);expenseUndoTimer=null;
+      const bills=[...state.bills];bills.splice(Math.min(record.index,bills.length),0,record.bill);state.bills=bills;
+      commitStateChange('отмена удаления расхода');showToast('Расход восстановлен','success');
+    }
     function discardUnreferencedPhoto(scope,ref){
       if(!validPurchasePhotoRef(ref)||scope!==purchasePhotoScope()||purchasePhotoRefs(state).includes(ref))return;
       // Keep the local copy for recovery while a cloud revision is still pending.
@@ -4355,6 +4459,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         dateInput.value = defaultPurchaseDate(state.monthKey);
       }
 
+      updateArchivedExpenseOptions();
       document.getElementById('deleteExpenseFromFormBtn').hidden=!billId;
       openSheet(sheet);
       startExpensePhoto(billId?state.bills.find(b=>b.id===billId):null,draft);
@@ -4492,7 +4597,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     }
 
     function editCategoryLimit(category) {
-      if (!CATEGORIES.some(c=>c.id===category)) return;
+      if (!expenseCategories(state).some(c=>c.id===category&&!isGoalCategory(c.id))) return;
       const raw=prompt('Месячный лимит для «'+getCategoryMeta(category).label+'» ('+normalizeCurrency(state.currency)+'). 0 — удалить лимит.', String(state.categoryLimits?.[category]||''));
       if(raw===null)return;
       const value=Number(raw.trim().replace(',','.'));
@@ -4501,31 +4606,80 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(moneyCents(value))state.categoryLimits[category]=normalizeMoney(value);else delete state.categoryLimits[category];
       commitStateChange('лимит категории');
     }
-    function openGoalEditor(id=null) {
+    let goalEditorSession=null,categoryEditorSession=null;
+    function editorScope(){return {scope:purchasePhotoScope(),month:state.monthKey,currency:normalizeCurrency(state.currency)};}
+    function editorScopeMatches(session){const now=editorScope();return Boolean(session&&session.scope===now.scope&&session.month===now.month&&session.currency===now.currency);}
+    function closeGoalEditor(){const dialog=document.getElementById('goalEditorDialog');if(dialog.open)dialog.close();goalEditorSession=null;}
+    function openGoalEditor(id=null){
       const existing=(state.goals||[]).find(g=>g.id===id);
       if(id&&!existing)return;
       if(!existing&&(state.goals||[]).length>=50){showToast('Максимум 50 целей','error');return;}
-      const title=prompt('Название цели (пустое название — удалить существующую цель)',existing?.title||'');
-      if(title===null)return;
-      if(!title.trim()){
-        if(existing&&[...(state.bills||[]),...(state.history||[]).flatMap(e=>e.bills||[])].some(b=>b.category===goalCategory(id))){showToast('Цель связана с расходами. Сначала измените их категории или оставьте цель в списке.','info');return;}
-        if(existing&&confirm('Удалить цель «'+existing.title+'»? Записи внешних пополнений этой цели также будут удалены.')){state.goals=state.goals.filter(g=>g.id!==id);commitStateChange('удаление цели');}
-        return;
-      }
-      const rawTarget=prompt('Целевая сумма ('+normalizeCurrency(state.currency)+')',String(existing?.target||''));
-      if(rawTarget===null)return;
-      const target=normalizeMoney(rawTarget.trim().replace(',','.'));
-      if(!target){showToast('Введите положительную целевую сумму','error');return;}
-      const rawSaved=prompt('Начальные накопления (без расходов и отдельных внешних пополнений) ('+normalizeCurrency(state.currency)+')',String(existing?.saved||0));
-      if(rawSaved===null)return;
-      const n=Number(rawSaved.trim().replace(',','.'));
-      if(!Number.isFinite(n)||n<0||n>1e9){showToast('Введите корректную сумму накоплений','error');return;}
-      const rawDeadline=prompt('Желаемая дата достижения (ГГГГ-ММ-ДД), можно оставить пустой',existing?.deadline||'');if(rawDeadline===null)return;
-      if(rawDeadline.trim()&&!goalDeadline(rawDeadline.trim())){showToast('Введите корректную дату в формате ГГГГ-ММ-ДД.','error');return;}
-      const goal={...(existing||{}),id:existing?.id||'goal_'+createSecureRoomCode().slice(0,24),title:title.trim().slice(0,80),target,saved:normalizeMoney(n)};
-      if(rawDeadline.trim())goal.deadline=rawDeadline.trim();else delete goal.deadline;
-      state.goals=existing?state.goals.map(g=>g.id===id?goal:g):[...(state.goals||[]),goal];
-      commitStateChange('финансовая цель');
+      goalEditorSession={...editorScope(),id,original:existing?JSON.stringify(existing):null};
+      document.getElementById('goalEditorTitle').textContent=existing?'Редактировать цель':'Новая цель';
+      document.getElementById('goalTitleInput').value=existing?.title||'';
+      document.getElementById('goalTargetInput').value=existing?String(existing.target):'';
+      document.getElementById('goalInitialInput').value=String(existing?.saved||0);
+      document.getElementById('goalDeadlineInput').value=goalDeadline(existing?.deadline);
+      document.getElementById('goalDeleteBtn').hidden=!existing;
+      document.getElementById('goalEditorDialog').showModal();
+    }
+    function checkedGoalEditor(){
+      const session=goalEditorSession,existing=(state.goals||[]).find(g=>g.id===session?.id);
+      if(!editorScopeMatches(session)||(session.id&&(!existing||JSON.stringify(existing)!==session.original))){closeGoalEditor();showToast('Цель или бюджет изменились. Откройте редактор заново.','error');return null;}
+      return {session,existing};
+    }
+    function saveGoalEditor(){
+      const checked=checkedGoalEditor();if(!checked)return;
+      const {existing}=checked,title=document.getElementById('goalTitleInput').value.trim(),target=Number(document.getElementById('goalTargetInput').value),saved=Number(document.getElementById('goalInitialInput').value),deadline=document.getElementById('goalDeadlineInput').value;
+      if(!title||!moneyCents(target)||!Number.isFinite(saved)||saved<0||saved>1e9||(deadline&&!goalDeadline(deadline))){showToast('Проверьте название, сумму и дату цели.','error');return;}
+      if(!existing&&(state.goals||[]).length>=50){showToast('Максимум 50 целей','error');return;}
+      const goal={...(existing||{}),id:existing?.id||'goal_'+createSecureRoomCode().slice(0,24),title:title.slice(0,80),target:normalizeMoney(target),saved:normalizeMoney(saved)};
+      if(deadline)goal.deadline=deadline;else delete goal.deadline;
+      state.goals=existing?state.goals.map(g=>g.id===existing.id?goal:g):[...(state.goals||[]),goal];
+      closeGoalEditor();commitStateChange('финансовая цель');showToast('Цель сохранена','success');
+    }
+    function deleteGoalFromEditor(){
+      const checked=checkedGoalEditor();if(!checked?.existing)return;const goal=checked.existing;
+      if([...(state.bills||[]),...(state.history||[]).flatMap(e=>e.bills||[])].some(b=>b.category===goalCategory(goal.id))){showToast('Цель связана с расходами. Сначала измените их категории или оставьте цель в списке.','info');return;}
+      if(!confirm('Удалить цель «'+goal.title+'»? Записи внешних пополнений также будут удалены.'))return;
+      state.goals=state.goals.filter(g=>g.id!==goal.id);closeGoalEditor();commitStateChange('удаление цели');
+    }
+    function renderCustomCategories(){
+      const root=document.getElementById('customCategoryList'),items=normalizeCustomCategories(state.customCategories);
+      root.innerHTML=items.map(c=>`<div class="category-manager-row feature-row"><strong>${escapeHtml(c.icon)} ${escapeHtml(c.label)}${c.archived?' · скрыта':''}</strong><button type="button" class="feature-button" data-category-edit="${escapeHtml(c.id)}">Изменить</button></div>`).join('')||'<p class="feature-hint">Своих категорий пока нет.</p>';
+    }
+    function closeCategoryEditor(){const dialog=document.getElementById('customCategoryDialog');if(dialog.open)dialog.close();categoryEditorSession=null;}
+    function openCategoryEditor(id=null){
+      const items=normalizeCustomCategories(state.customCategories),existing=items.find(c=>c.id===id);
+      if(id&&!existing)return;if(!id&&items.length>=50){showToast('Максимум 50 собственных категорий','info');return;}
+      categoryEditorSession={...editorScope(),id,original:existing?JSON.stringify(existing):null};
+      document.getElementById('customCategoryTitle').textContent=existing?'Редактировать категорию':'Новая категория';
+      document.getElementById('customCategoryName').value=existing?.label||'';
+      const icons=document.getElementById('customCategoryIcon');icons.replaceChildren();
+      for(const icon of customCategoryIcons()){const opt=document.createElement('option');opt.value=icon;opt.textContent=icon;icons.append(opt);}
+      icons.value=existing?.icon||'🏷️';
+      const archive=document.getElementById('categoryArchiveBtn');archive.hidden=!existing;archive.textContent=existing?.archived?'Вернуть в список':'Скрыть из новых расходов';
+      document.getElementById('customCategoryDialog').showModal();
+    }
+    function checkedCategoryEditor(){
+      const session=categoryEditorSession,items=normalizeCustomCategories(state.customCategories),existing=items.find(c=>c.id===session?.id);
+      if(!editorScopeMatches(session)||(session.id&&(!existing||JSON.stringify(existing)!==session.original))){closeCategoryEditor();showToast('Категория или бюджет изменились. Откройте заново.','error');return null;}
+      return {session,items,existing};
+    }
+    function saveCategoryEditor(){
+      const checked=checkedCategoryEditor();if(!checked)return;const {items,existing}=checked;
+      const label=document.getElementById('customCategoryName').value.trim().slice(0,40),icon=document.getElementById('customCategoryIcon').value;
+      if(!label||!customCategoryIcons().includes(icon)){showToast('Введите название и выберите значок.','error');return;}
+      if([...CATEGORIES,...items].some(c=>c.id!==existing?.id&&c.label.trim().toLocaleLowerCase('ru')===label.toLocaleLowerCase('ru'))){showToast('Категория с таким названием уже есть.','error');return;}
+      if(!existing&&items.length>=50){showToast('Максимум 50 собственных категорий','error');return;}
+      const next={id:existing?.id||'custom_'+createSecureRoomCode().slice(0,24),label,icon,archived:existing?.archived||false};
+      state.customCategories=existing?items.map(c=>c.id===existing.id?next:c):[...items,next];
+      closeCategoryEditor();commitStateChange('собственная категория');showToast('Категория сохранена','success');
+    }
+    function toggleCategoryArchive(){
+      const checked=checkedCategoryEditor();if(!checked?.existing)return;const {items,existing}=checked;
+      state.customCategories=items.map(c=>c.id===existing.id?{...c,archived:!c.archived}:c);
+      closeCategoryEditor();commitStateChange('видимость категории');showToast(existing.archived?'Категория возвращена':'Категория скрыта. Старые расходы сохранены.','success');
     }
     function addExternalGoalContribution(id){
       const goal=(state.goals||[]).find(g=>g.id===id);
@@ -4651,6 +4805,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       renderWelcomeActions();
     }
     function closeAccountWorkspaceForms(){
+      finishExpenseUndo();closeGoalEditor();closeCategoryEditor();
       saveExpenseDraft();closePurchaseCamera();
       document.activeElement?.blur?.();
       document.querySelectorAll('.sheet-backdrop.open').forEach(el=>closeSheet(el));
@@ -4824,6 +4979,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('welcomeStatus').textContent=accountMessage||'';
     }
     function showWelcomePage(){
+      finishExpenseUndo();closeGoalEditor();closeCategoryEditor();
       saveExpenseDraft();closePurchaseCamera();resetExpensePhoto();
       document.querySelectorAll('.sheet-backdrop.open').forEach(el=>closeSheet(el));
       document.body.dataset.landing='true';
@@ -5251,19 +5407,18 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('dashboardAddExpenseBtn').addEventListener('click',()=>openExpenseModal(null));
       document.getElementById('dashboardDraftBtn').addEventListener('click',()=>restoreExpenseDraft());
       document.getElementById('dashboardRecentBtn').addEventListener('click',()=>switchTab('bills'));
+      document.getElementById('dashboardApplePayBtn').addEventListener('click',()=>{switchTab('cloud');openSettingsSection('apple');queueApplePayRefresh(syncSession,true);document.getElementById('settings-apple').scrollIntoView({block:'start'});});
       document.getElementById('expensePurchaseKind').addEventListener('click',()=>chooseExpenseKind(true));
       document.getElementById('expenseRegularKind').addEventListener('click',()=>chooseExpenseKind(false));
       document.getElementById('expenseOneTimeCheckbox').addEventListener('change',renderExpenseKind);
+      document.getElementById('expenseUndoBtn').addEventListener('click',restoreDeletedExpense);
       document.getElementById('deleteExpenseFromFormBtn').addEventListener('click',()=>{
         const session=expensePhotoSession,id=document.getElementById('editingExpenseId').value;
         if(!expensePhotoCurrent(session)||session.loading||session.saving||!id)return;
         const bill=state.bills.find(b=>b.id===id);if(!bill||JSON.stringify(bill)!==session.original){showToast('Расход изменился. Откройте его снова.','error');return;}
         if(!confirm('Удалить расход «'+bill.title+'»?'))return;
-        const scope=session.scope,refs=billPhotoRefs(bill);
         clearExpenseDraft(session);closePurchaseCamera();closeSheet(expenseSheet);resetExpensePhoto();
-        state.bills=state.bills.filter(b=>b.id!==id);commitStateChange('удаление расхода');
-        for(const ref of refs)discardUnreferencedPhoto(scope,ref);
-        showToast('Расход удалён','info');
+        deleteExpenseWithUndo(id);
       });
       const galleryInput=document.getElementById('expensePhotoGalleryInput');
       document.getElementById('expensePhotoCameraBtn').addEventListener('click',openPurchaseCamera);
@@ -5280,7 +5435,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('closePurchasePhotoBtn').addEventListener('click',closePurchasePhoto);
       document.getElementById('purchasePhotoDialog').addEventListener('cancel',e=>{e.preventDefault();closePurchasePhoto();});
       document.getElementById('expenseTitleInput').addEventListener('input',e=>e.target.dataset.autoTitle='false');
-      document.getElementById('expenseCategorySelect').addEventListener('change',e=>{if(isGoalCategory(e.target.value))document.getElementById('expenseOneTimeCheckbox').checked=true;renderExpenseKind();updateOperationTitle('expense');});
+      document.getElementById('expenseCategorySelect').addEventListener('change',e=>{if(isGoalCategory(e.target.value))document.getElementById('expenseOneTimeCheckbox').checked=true;renderExpenseKind();updateOperationTitle('expense');updateArchivedExpenseOptions();});
       const expenseForm=document.getElementById('expenseForm');
       expenseForm.addEventListener('input',()=>saveExpenseDraft());
       expenseForm.addEventListener('change',()=>saveExpenseDraft());
@@ -5360,11 +5515,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         } else if (action === 'edit-bill') {
           openExpenseModal(id);
         } else if (action === 'delete-bill') {
-          const refs=billPhotoRefs(state.bills.find(b=>b.id===id)),scope=purchasePhotoScope();
-          state.bills = state.bills.filter(b => b.id !== id);
-          commitStateChange('удаление расхода');
-          for(const ref of refs)discardUnreferencedPhoto(scope,ref);
-          showToast('Расход удалён', 'info');
+          deleteExpenseWithUndo(id);
         }
       }
 
@@ -5399,13 +5550,25 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       document.getElementById('statsPaidBtn').addEventListener('click',()=>{statsMode='paid';statsOpenCategory='';renderCategoryBreakdown();});
       document.getElementById('statsPlannedBtn').addEventListener('click',()=>{statsMode='planned';statsOpenCategory='';renderCategoryBreakdown();});
       document.getElementById('categoryBreakdown').addEventListener('click',e=>{const btn=e.target.closest('[data-stats-category]');if(btn){statsOpenCategory=statsOpenCategory===btn.dataset.statsCategory?'':btn.dataset.statsCategory;renderCategoryBreakdown();}});
-      document.getElementById('newLimitCategory').innerHTML=CATEGORIES.map(c=>'<option value="'+escapeHtml(c.id)+'">'+c.icon+' '+escapeHtml(c.label)+'</option>').join('');
+      refreshExpenseCategories();
       document.getElementById('newCategoryLimitBtn').addEventListener('click',()=>editCategoryLimit(document.getElementById('newLimitCategory').value));
       document.getElementById('categoryLimitList').addEventListener('click',e=>{const b=e.target.closest('[data-limit-edit]');if(b)editCategoryLimit(b.dataset.limitEdit);});
       let goalSource=null;const goalDialog=document.getElementById('goalSourceDialog');
       function chooseGoalSource(external){const selected=goalSource;goalDialog.close();goalSource=null;if(!selected||selected.scope!==purchasePhotoScope()||selected.month!==state.monthKey||selected.currency!==state.currency)return;external?addExternalGoalContribution(selected.id):addToGoal(selected.id);}
       document.getElementById('goalBudgetSourceBtn').addEventListener('click',()=>chooseGoalSource(false));document.getElementById('goalExternalSourceBtn').addEventListener('click',()=>chooseGoalSource(true));document.getElementById('closeGoalSourceBtn').addEventListener('click',()=>{goalDialog.close();goalSource=null;});
       document.getElementById('newSavingsGoalBtn').addEventListener('click',()=>openGoalEditor());
+      document.getElementById('goalEditorForm').addEventListener('submit',e=>{e.preventDefault();saveGoalEditor();});
+      document.getElementById('closeGoalEditorBtn').addEventListener('click',closeGoalEditor);
+      document.getElementById('goalEditorDialog').addEventListener('cancel',()=>{goalEditorSession=null;});
+      document.getElementById('goalDeleteBtn').addEventListener('click',deleteGoalFromEditor);
+      document.getElementById('goalClearDateBtn').addEventListener('click',()=>document.getElementById('goalDeadlineInput').value='');
+      document.getElementById('goalCalendarBtn').addEventListener('click',()=>{const input=document.getElementById('goalDeadlineInput');try{if(typeof input.showPicker==='function'){input.showPicker();return;}}catch(_){}input.focus();input.click();});
+      document.getElementById('newCustomCategoryBtn').addEventListener('click',()=>openCategoryEditor());
+      document.getElementById('customCategoryList').addEventListener('click',e=>{const btn=e.target.closest('[data-category-edit]');if(btn)openCategoryEditor(btn.dataset.categoryEdit);});
+      document.getElementById('customCategoryForm').addEventListener('submit',e=>{e.preventDefault();saveCategoryEditor();});
+      document.getElementById('closeCategoryEditorBtn').addEventListener('click',closeCategoryEditor);
+      document.getElementById('customCategoryDialog').addEventListener('cancel',()=>{categoryEditorSession=null;});
+      document.getElementById('categoryArchiveBtn').addEventListener('click',toggleCategoryArchive);
       document.getElementById('savingsGoalList').addEventListener('click',e=>{
         const edit=e.target.closest('[data-goal-edit]'),fund=e.target.closest('[data-goal-fund]'),remove=e.target.closest('[data-goal-external-delete]');
         if(edit)openGoalEditor(edit.dataset.goalEdit);else if(fund){const dialog=document.getElementById('goalSourceDialog');goalSource={scope:purchasePhotoScope(),month:state.monthKey,currency:state.currency,id:fund.dataset.goalFund};dialog.showModal();}else if(remove)deleteExternalGoalContribution(remove.dataset.goalExternalDelete,remove.dataset.contributionId);
