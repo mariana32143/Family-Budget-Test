@@ -766,7 +766,7 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('categoryVisual(cat)'));
   assert.ok(html.includes("document.querySelector('.sheet-backdrop.open,dialog[open]')"));
   assert.ok(html.includes('pendingLocalSync||syncConflictInfo||localSaveFailed'));
-  assert.ok(html.includes("const APP_VERSION='1.6.5'"));
+  assert.ok(html.includes("const APP_VERSION='1.6.6'"));
 }
 
 {
@@ -806,8 +806,8 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('.text-sm {font-size:15px;line-height:1.45}'));
   assert.ok(html.includes('select, textarea {font-size:16px;line-height:1.45}'));
   assert.ok(html.includes('font-size:clamp(11px,3vw,13px)'));
-  assert.ok(html.includes('budget-preview-pwa-v55'));
-  assert.ok(sw.includes('budget-preview-pwa-v55'));
+  assert.ok(html.includes('budget-preview-pwa-v56'));
+  assert.ok(sw.includes('budget-preview-pwa-v56'));
 }
 
 {
@@ -858,4 +858,22 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(rules.includes('match /users/{uid}/sharedBudgetLinks/{linkId}'));
   assert.ok(rules.includes('allow get, list: if ownsLinks();'));
   assert.ok(rules.includes('allow create, update: if ownsLinks() && validLink();'));
+}
+
+{
+  const helpers=vm.runInNewContext(between('    function parseApplePayAmount(', '    async function applePayBillId(')+'\n({parseApplePayRaw,applePayCanAuto})',{normalizeMoney:n=>Math.round(n*100)/100,validPurchaseDate:x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)?x:''});
+  const test=helpers.parseApplePayRaw('ANDROID|TEST|monobank|1.00|UAH|2026-12-11');
+  assert.equal(test.test,true);
+  assert.equal(test.amount,1);
+  const review=helpers.parseApplePayRaw('ANDROID|REVIEW|Privat24|10,50|UAH|2026-12-11');
+  assert.equal(review.amount,10.5);
+  assert.equal(review.source,'android-beta');
+  assert.equal(helpers.applePayCanAuto({...review,merchant:'Lidl'},{enabled:true,auto:true,platform:'android-beta'},{currency:'UAH',monthKey:'2026-12'}),false);
+  for(const invalid of ['ANDROID|REVIEW|monobank|-10|UAH|2026-12-11','ANDROID|REVIEW|monobank|10|USD|2026-12-11','ANDROID|REVIEW|monobank|10|UAH|2026-12-11|extra','ANDROID|REVIEW|monobank|0|UAH|2026-12-11'])assert.equal(helpers.parseApplePayRaw(invalid),null);
+  assert.ok(rules.includes('match /androidBetaAccess/{uid}'));
+  assert.ok(rules.includes('allow list, create, update, delete: if false;'));
+  assert.ok(rules.includes('androidBetaEnabled(uid)'));
+  assert.ok(rules.includes('&& validImportRaw();'));
+  assert.ok(html.includes('BETA_REVIEW_REQUIRED'));
+  assert.ok(html.includes('id="androidBetaConnectBtn"'));
 }

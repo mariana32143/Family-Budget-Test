@@ -11,6 +11,16 @@ service cloud.firestore {
         && request.resource.data.contentType == 'image/jpeg'
         && request.resource.data.createdAt == request.time;
     }
+    // Console-managed allowlist; clients cannot grant themselves beta access.
+    match /androidBetaAccess/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+      allow list, create, update, delete: if false;
+    }
+    function androidBetaEnabled(uid) {
+      return exists(/databases/$(database)/documents/androidBetaAccess/$(uid))
+        && get(/databases/$(database)/documents/androidBetaAccess/$(uid)).data.enabled == true;
+    }
     // Write-only device capability; registration and reading require its owner.
     match /paymentImportOwners/{uid}/devices/{deviceToken} {
       function ownsInbox() { return request.auth != null && request.auth.uid == uid; }
@@ -18,7 +28,8 @@ service cloud.firestore {
         let d = request.resource.data;
         return deviceToken.matches('[a-f0-9]{64}')
           && d.keys().hasAll(['kind','budgetId','label','enabled','auto','createdAt'])
-          && d.keys().hasOnly(['kind','budgetId','label','enabled','auto','createdAt'])
+          && d.keys().hasOnly(['kind','budgetId','label','enabled','auto','createdAt','platform'])
+          && (!d.keys().hasAny(['platform']) || (d.platform == 'android-beta' && d.kind == 'personal' && androidBetaEnabled(uid) && request.auth.token.firebase.sign_in_provider == 'google.com'))
           && d.label is string && d.label.size() > 0 && d.label.size() <= 60
           && d.enabled == true && d.auto == false && d.createdAt == request.time
           && ((d.kind == 'personal' && request.auth.token.firebase.sign_in_provider == 'google.com'
@@ -32,12 +43,22 @@ service cloud.firestore {
       allow update: if ownsInbox() && resource.data.enabled == true
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['enabled','auto'])
         && request.resource.data.enabled is bool && request.resource.data.auto is bool
-        && (request.resource.data.enabled || request.resource.data.auto == false);
+        && (request.resource.data.enabled || request.resource.data.auto == false)
+        && (resource.data.get('platform','apple') != 'android-beta' || request.resource.data.auto == false);
       allow delete: if false;
       match /operations/{operationId} {
         function owner() { return request.auth != null && request.auth.uid == uid; }
         function activeDevice() {
-          return get(/databases/$(database)/documents/paymentImportOwners/$(uid)/devices/$(deviceToken)).data.enabled == true;
+          let d = get(/databases/$(database)/documents/paymentImportOwners/$(uid)/devices/$(deviceToken)).data;
+          return d.enabled == true && (d.get('platform','apple') != 'android-beta'
+            || (androidBetaEnabled(uid) && exists(/databases/$(database)/documents/users/$(uid)/personalBudgets/$(d.budgetId))));
+        }
+        function validImportRaw() {
+          let d = get(/databases/$(database)/documents/paymentImportOwners/$(uid)/devices/$(deviceToken)).data;
+          let raw = request.resource.data.raw;
+          return d.get('platform','apple') == 'android-beta'
+            ? raw.matches('ANDROID[|](TEST|REVIEW)[|](monobank|Privat24)[|][0-9]{1,9}([.,][0-9]{1,2})?[|]UAH[|][0-9]{4}-[0-9]{2}-[0-9]{2}')
+            : !raw.matches('ANDROID[|].*');
         }
         allow get, list: if owner();
         allow create: if deviceToken.matches('[a-f0-9]{64}') && operationId.matches('[A-Za-z0-9_-]{16,80}')
@@ -45,7 +66,8 @@ service cloud.firestore {
           && request.resource.data.keys().hasAll(['raw','status'])
           && request.resource.data.keys().hasOnly(['raw','status'])
           && request.resource.data.raw is string && request.resource.data.raw.size() > 0
-          && request.resource.data.raw.size() <= 500 && request.resource.data.status == 'pending';
+          && request.resource.data.raw.size() <= 500 && request.resource.data.status == 'pending'
+          && validImportRaw();
         allow update: if owner() && resource.data.status == 'pending'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','processedAt'])
           && request.resource.data.status in ['imported','ignored']
