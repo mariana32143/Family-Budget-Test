@@ -766,7 +766,7 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('categoryVisual(cat)'));
   assert.ok(html.includes("document.querySelector('.sheet-backdrop.open,dialog[open]')"));
   assert.ok(html.includes('pendingLocalSync||syncConflictInfo||localSaveFailed'));
-  assert.ok(html.includes("const APP_VERSION='1.6.9'"));
+  assert.ok(html.includes("const APP_VERSION='1.6.10'"));
 }
 
 {
@@ -806,8 +806,8 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('.text-sm {font-size:15px;line-height:1.45}'));
   assert.ok(html.includes('select, textarea {font-size:16px;line-height:1.45}'));
   assert.ok(html.includes('font-size:clamp(11px,3vw,13px)'));
-  assert.ok(html.includes('budget-preview-pwa-v59'));
-  assert.ok(sw.includes('budget-preview-pwa-v59'));
+  assert.ok(html.includes('budget-preview-pwa-v60'));
+  assert.ok(sw.includes('budget-preview-pwa-v60'));
 }
 
 {
@@ -918,10 +918,37 @@ assert.equal(restoreMode('account',false,false),false);
   assert.equal(choose({uid:null,mode:'account',deviceLink:false,invitation:false}),'guest');
   assert.ok(html.includes('data-startup="true"'));
   assert.ok(html.includes('await initializeGoogleAccount(readAccountConfig());'));
-  assert.ok(html.includes("if(!await openGoogleAccountBudgets())throw Error('ACCOUNT_NOT_READY');"));
+  assert.ok(html.includes("if(!await openGoogleAccountBudgets(preferred))throw Error('ACCOUNT_NOT_READY');"));
   assert.ok(html.includes("rememberWorkspaceMode('device',true)"));
   assert.ok(!html.includes('JSON.stringify(state)===initialPayload'));
   assert.ok(html.includes('(enteringAccount||found.id!==state.id)'));
   assert.ok(html.includes('else void startInitialWorkspace();'));
   assert.ok(html.includes("window.addEventListener('pageshow'"));
+}
+
+{
+  const values=new Map(),guest={id:'local'},shared={id:'shared'},personal={id:'personal'};
+  const ctx=vm.createContext({
+    ACCOUNT_PROJECT_ID:'project',ACCOUNT_MODE_KEY:'legacy',localStorage:{getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},
+    accountUser:{uid:'owner'},accountClient:{auth:{currentUser:{uid:'owner'}}},accountWorkspace:null,
+    state:shared,temporaryWelcomeBudgets:new WeakSet(),document:{body:{dataset:{startup:'false',landing:'false'}}},accountIdentityMatches:()=>true
+  });
+  const api=vm.runInContext(between('    function startupModeKey(', '    function sharedRegistryRecord(')+'\n({rememberViewedBudget,readLastViewedBudget,readStartupMode,selectLastViewedBudget,rememberWorkspaceMode})',ctx);
+  api.rememberViewedBudget();
+  assert.equal(api.readLastViewedBudget('owner').id,'shared');
+  assert.equal(api.readStartupMode('owner'),'device');
+  assert.equal(api.readLastViewedBudget('other'),null);
+  assert.equal(api.selectLastViewedBudget([guest,shared],api.readLastViewedBudget('owner'),'device','local').id,'shared');
+  assert.equal(api.selectLastViewedBudget([guest],api.readLastViewedBudget('owner'),'device','local').id,'local');
+  assert.equal(api.selectLastViewedBudget([personal],api.readLastViewedBudget('owner'),'account','personal').id,'personal');
+  ctx.state=personal;ctx.accountWorkspace={uid:'owner'};
+  ctx.document.body.dataset.startup='true';api.rememberViewedBudget();
+  assert.equal(api.readLastViewedBudget('owner').id,'shared');
+  ctx.document.body.dataset.startup='false';api.rememberViewedBudget();
+  assert.equal(api.readLastViewedBudget('owner').id,'personal');
+  assert.equal(api.readStartupMode('owner'),'account');
+  ctx.accountClient.auth.currentUser.uid='other';ctx.state=guest;api.rememberViewedBudget();
+  assert.equal(api.readLastViewedBudget('owner').id,'personal');
+  assert.ok(html.includes('await activateCloudForCurrentBudget();assertStartupCloudReady();'));
+  assert.ok(html.includes("selectLastViewedBudget(spacesStore.spaces,preferred,'account',state.id)"));
 }
