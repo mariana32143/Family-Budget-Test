@@ -519,7 +519,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     #welcomeFeatures span {padding:10px;border-radius:14px;background:#f1f3f9;font-size:12px;font-weight:600}
     html[data-theme="dark"] #welcomeFeatures span {background:#303d55}
     #welcomeCard [hidden] {display:none!important}
-    body[data-landing="true"] #spacesListContainer {display:none}
+    body[data-landing="true"] #spacesSheetBackdrop.open #spacesListContainer {display:block}
     body[data-landing="true"] #spacesSheetBackdrop:not(.open) {visibility:hidden}
     #welcomeGoogleBtn:disabled {opacity:.5}
 </style>
@@ -583,6 +583,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <img id="welcomeLogo" src="./icon.svg" alt="" width="76" height="76">
       <div><h1 id="welcomeTitle">Наш Бюджет</h1><p class="feature-hint">Личные и совместные финансы — в одном месте.</p></div>
       <div id="welcomeFeatures"><span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Zm3 5h8M8 12h8M8 16h4"/></svg> Доходы и расходы</span><span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg> Финансовые цели</span><span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="4"/></svg> Фото покупок</span><span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v18h18M8 16v-4m5 4V8m5 8V5"/></svg> История и статистика</span></div>
+      <button id="welcomeAllBudgetsBtn" type="button" class="feature-button primary" hidden>Мои бюджеты</button>
       <button id="welcomeCreateBtn" type="button" class="feature-button primary">＋ Создать новый бюджет</button>
       <button id="welcomeGoogleBtn" type="button" class="feature-button" disabled>Войти через Google</button>
       <button id="welcomeContinueBtn" type="button" class="feature-button" hidden>Продолжить с моим бюджетом</button>
@@ -600,6 +601,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       <h1 id="deviceBudgetsTitle" class="text-2xl font-bold">Локальные и общие бюджеты</h1>
       <p class="feature-hint">На этом устройстве пока нет подключённых локальных или общих бюджетов. Ваши личные бюджеты Google сохранены отдельно.</p>
       <button type="button" id="deviceRefreshSharedBtn" class="feature-button" hidden>↻ Загрузить общие бюджеты из Google</button>
+      <button type="button" id="deviceAllBudgetsBtn" class="feature-button primary" hidden>Мои бюджеты</button>
       <button type="button" id="deviceCreateBudgetBtn" class="feature-button primary">＋ Создать бюджет</button>
       <div class="feature-card">
         <h2 class="feature-title">Присоединиться к общему бюджету</h2>
@@ -2800,13 +2802,13 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       const device=accountWorkspace?storedBudgetWorkspace(null).spaces:spacesStore.spaces;
       const deviceRows=budgetCatalogueRows('device',device,id=>accountWorkspace?storedBudgetCloud(id,null):loadCloudSettings(id));
       if(!scope)return deviceRows;
-      if(accountWorkspace&&accountIdentityMatches())return [...budgetCatalogueRows('account',spacesStore.spaces,loadCloudSettings),...deviceRows];
-      const stored=storedBudgetWorkspace(scope).spaces;
-      let privateRows=budgetCatalogueRows('account',stored,id=>storedBudgetCloud(id,scope));
+      const activePrivate=Boolean(accountWorkspace&&accountIdentityMatches());
+      const stored=activePrivate?spacesStore.spaces:storedBudgetWorkspace(scope).spaces;
+      let privateRows=budgetCatalogueRows('account',stored,id=>activePrivate?loadCloudSettings(id):storedBudgetCloud(id,scope));
       if(unifiedPrivateCatalog?.uid===scope.uid){
         const remote=unifiedPrivateCatalog.rows;
         const remoteIds=new Set(remote.map(row=>row.docId));
-        privateRows=privateRows.filter(row=>{
+        if(!activePrivate)privateRows=privateRows.filter(row=>{
           const settings=storedBudgetCloud(row.id,scope);
           // Retain local drafts and unsent changes; deleted clean cloud rows are not advertised.
           return settings?.kind!=='account'||remoteIds.has(settings.docId)||localStorage.getItem(scopedBudgetKey('couple_budget_pending_sync_v1_'+row.id,scope))==='1';
@@ -2839,7 +2841,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         })();
         const results=await Promise.allSettled([personal,restoreSharedBudgetsFromGoogle()]);
         if(!current())return false;
-        renderSpacesList('spacesListContainer');renderSpacesList('cloudSpacesList');
+        renderSpacesList('spacesListContainer');renderSpacesList('cloudSpacesList');renderWelcomeActions();
         return results.every(x=>x.status==='fulfilled'&&x.value!==false);
       })();
       unifiedCatalogPromise={uid:scope.uid,promise};
@@ -4852,7 +4854,8 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       if(!row)return false;
       if(mode==='account'&&!authenticatedCatalogScope())return false;
       if(expensePhotoCurrent(expensePhotoSession)){showToast('Сначала завершите редактирование расхода.','info');return false;}
-      if(mode==='account'&&!accountWorkspace){
+      if(manualSaveBusy||syncSession?.inFlight||syncSession?.photoPromise||syncSession?.applePayBusy){showToast('Дождитесь завершения текущей операции.','info');return false;}
+      if(mode==='account'&&(!accountWorkspace||!spacesStore.spaces.some(s=>s.id===id&&!temporaryWelcomeBudgets.has(s)))){
         if(!await openGoogleAccountBudgets({mode,id}))return false;
       }else{
         if(mode==='device'&&accountWorkspace){
@@ -4861,6 +4864,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
         const target=spacesStore.spaces.find(s=>s.id===id&&!temporaryWelcomeBudgets.has(s));
         if(!target)return false;
         if(state.id!==target.id){
+          if(manualSaveBusy||syncSession?.inFlight||syncSession?.photoPromise||syncSession?.applePayBusy){showToast('Дождитесь завершения текущей операции.','info');return false;}
           if(!saveSpacesStore())throw Error('LOCAL_SAVE_FAILED');
           stopCloudSession();closeAccountWorkspaceForms();
           spacesStore.activeSpaceId=target.id;state=target;
@@ -5635,6 +5639,16 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           if(!await openGoogleAccountBudgets(preferred))throw Error('ACCOUNT_NOT_READY');
           if(!accountIdentityMatches())throw Error('ACCOUNT_CHANGED');
           assertStartupCloudReady();
+          if(temporaryWelcomeBudgets.has(state)){
+            await refreshUnifiedBudgetCatalogue();
+            if(accountUser?.uid!==uid)throw Error('ACCOUNT_CHANGED');
+            const available=unifiedBudgetRows().filter(row=>row.mode==='device');
+            if(available.length){
+              const target=available.find(row=>row.id===preferred?.id)||available.find(row=>row.id===storedBudgetWorkspace(null).activeSpaceId)||available[0];
+              if(!await selectUnifiedBudget('device',target.id))throw Error('BUDGET_NOT_VERIFIED');
+              assertStartupCloudReady();
+            }
+          }
           // Server listing is authenticated; an unresolved sync conflict is left
           // intact and displayed as such, never replaced by a guest copy.
           finishStartup();
@@ -5682,6 +5696,9 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       return !invitationAccepted&&(!hasBudget||new URL(href).hash==='#welcome');
     }
     function renderWelcomeActions(){
+      const hasBudgets=unifiedBudgetRows().length>0;
+      document.getElementById('welcomeAllBudgetsBtn').hidden=!hasBudgets;
+      document.getElementById('deviceAllBudgetsBtn').hidden=!hasBudgets;
       document.getElementById('welcomeContinueBtn').hidden=temporaryWelcomeBudgets.has(state);
       const login=document.getElementById('welcomeGoogleBtn');
       login.disabled=accountBusy||!accountClient;
@@ -5743,6 +5760,9 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
       copyTextFallback(url,'Ссылка на приложение скопирована');
     }
     function bindWelcomePage(){
+      const openAll=()=>{if(accountBusy)return;renderSpacesList('spacesListContainer');openSheet(document.getElementById('spacesSheetBackdrop'));void refreshUnifiedBudgetCatalogue();};
+      document.getElementById('welcomeAllBudgetsBtn').addEventListener('click',openAll);
+      document.getElementById('deviceAllBudgetsBtn').addEventListener('click',openAll);
       document.getElementById('welcomeCreateBtn').addEventListener('click',()=>{accountRestoreAllowed=false;
         const sheet=document.getElementById('spacesSheetBackdrop');
         renderSpacesList('spacesListContainer');openSheet(sheet);
@@ -6096,6 +6116,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
           if(privateTarget&&(type!=='personal'||!authenticatedCatalogScope()))throw Error('ACCOUNT_REQUIRED');
           const config=privateTarget?accountClient.config:(projectId?availableDeviceCloudProjects().get(projectId):null);
           if(projectId&&!config){showToast('Выбранное облако недоступно. Выберите его повторно.','error');refreshNewBudgetCloudOptions(true);return;}
+          if(manualSaveBusy||syncSession?.inFlight||syncSession?.photoPromise||syncSession?.applePayBusy||expensePhotoCurrent(expensePhotoSession))throw Error('OPERATION_IN_PROGRESS');
           if(privateTarget&&!accountWorkspace){if(!await openGoogleAccountBudgets())throw Error('ACCOUNT_REQUIRED');}
           else if(!privateTarget&&accountWorkspace){if(!leaveAccountWorkspace(false,false,true))throw Error('LOCAL_SAVE_FAILED');}
           if(privateTarget&&!accountIdentityMatches())throw Error('ACCOUNT_REQUIRED');

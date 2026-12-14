@@ -383,7 +383,8 @@ assert.equal(vm.runInContext("sanitizeSpace({...currencySource,currency:'PLN'}).
 assert.equal(concurrentMerge({...concurrentBase,currency:'EUR'},{...concurrentLocal,currency:'USD'},{...concurrentRemote,currency:'EUR'}),null);
 assert.ok(html.includes("currency:normalizeCurrency(budget.currency)"));
 assert.ok(html.includes("'Сумма', 'Валюта'"));
-assert.ok(html.includes("newSpace.currency=normalizeCurrency"));
+assert.ok(html.includes("currency=normalizeCurrency(document.getElementById('newSpaceCurrency').value)"));
+assert.ok(html.includes("newSpace.currency=currency"));
 
 
 const goalTools=vm.runInNewContext(financialFunctions+'\n({goalSavedAmount,goalTrackedCents,preserveExpiredGoalSavings,expenseCategories,normalizeExpenseCategory,budgetTotals})',{CATEGORIES:[{id:'other',label:'Другое',icon:'x'}]});
