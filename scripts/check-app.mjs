@@ -766,7 +766,7 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('categoryVisual(cat)'));
   assert.ok(html.includes("document.querySelector('.sheet-backdrop.open,dialog[open]')"));
   assert.ok(html.includes('pendingLocalSync||syncConflictInfo||localSaveFailed'));
-  assert.ok(html.includes("const APP_VERSION='1.6.7'"));
+  assert.ok(html.includes("const APP_VERSION='1.6.8'"));
 }
 
 {
@@ -806,8 +806,8 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('.text-sm {font-size:15px;line-height:1.45}'));
   assert.ok(html.includes('select, textarea {font-size:16px;line-height:1.45}'));
   assert.ok(html.includes('font-size:clamp(11px,3vw,13px)'));
-  assert.ok(html.includes('budget-preview-pwa-v57'));
-  assert.ok(sw.includes('budget-preview-pwa-v57'));
+  assert.ok(html.includes('budget-preview-pwa-v58'));
+  assert.ok(sw.includes('budget-preview-pwa-v58'));
 }
 
 {
@@ -887,4 +887,23 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('id="betaAccessRefreshBtn"'));
   assert.ok(html.includes("error?.code==='permission-denied'?'permission'"));
   assert.ok(html.includes('sequence===androidBetaCheckSequence'));
+}
+
+{
+  const helpers=vm.runInNewContext(between('    function parseApplePayAmount(', '    async function applePayBillId(')+'\n({parseApplePayRaw,applePayCategory,purchaseReviewCategory,applePayCanAuto})',{normalizeMoney:n=>Math.round(n*100)/100,validPurchaseDate:x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)?x:''});
+  const ms=helpers.parseApplePayRaw('ANDROID|REVIEW|monobank|230.00|UAH|2026-12-14|Microsoft');
+  assert.equal(ms.merchant,'Microsoft');assert.equal(ms.bank,'monobank');assert.equal(ms.amount,230);
+  assert.equal(helpers.purchaseReviewCategory(ms),'subscriptions');
+  assert.equal(helpers.applePayCanAuto(ms,{enabled:true,auto:true,platform:'android-beta'},{currency:'UAH',monthKey:'2026-12'}),false);
+  const atb=helpers.parseApplePayRaw('ANDROID|REVIEW|monobank|105.04|UAH|2026-12-11|АТБ');
+  assert.equal(atb.amount,105.04);assert.equal(helpers.purchaseReviewCategory(atb),'food');
+  const billa=helpers.parseApplePayRaw('Проверка Apple Pay\nМагазин:Billa 219\nСумма:179,6\nВалюта:CZK\nДата:2026-12-11');
+  assert.equal(billa.amount,179.6);assert.equal(billa.merchant,'Billa 219');assert.equal(helpers.purchaseReviewCategory(billa),'food');
+  assert.equal(helpers.parseApplePayRaw('Магазин:Billa 219\nСумма:179,6'),null);
+  assert.equal(helpers.parseApplePayRaw('ANDROID|REVIEW|monobank|1.00|UAH|2026-12-14').hasMerchant,false);
+  assert.equal(helpers.parseApplePayRaw('ANDROID|REVIEW|monobank|1.00|UAH|2026-12-14|Microsoft|Balance'),null);
+  assert.equal(helpers.parseApplePayRaw('ANDROID|REVIEW|monobank|1.00|UAH|2026-12-14|Microsoft\nБаланс 123'),null);
+  assert.equal(helpers.parseApplePayRaw('ANDROID|REVIEW|monobank|1.00|UAH|2026-12-14|1234567890'),null);
+  assert.ok(html.includes('titleInput.value=data.source'));
+  assert.ok(rules.includes('[A-Za-zА-Яа-яІіЇїЄєҐґ0-9 .&()_+-]{0,79}'));
 }
