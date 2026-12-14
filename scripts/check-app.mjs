@@ -766,7 +766,7 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('categoryVisual(cat)'));
   assert.ok(html.includes("document.querySelector('.sheet-backdrop.open,dialog[open]')"));
   assert.ok(html.includes('pendingLocalSync||syncConflictInfo||localSaveFailed'));
-  assert.ok(html.includes("const APP_VERSION='1.6.10'"));
+  assert.ok(html.includes("const APP_VERSION='1.6.11'"));
 }
 
 {
@@ -806,8 +806,8 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('.text-sm {font-size:15px;line-height:1.45}'));
   assert.ok(html.includes('select, textarea {font-size:16px;line-height:1.45}'));
   assert.ok(html.includes('font-size:clamp(11px,3vw,13px)'));
-  assert.ok(html.includes('budget-preview-pwa-v60'));
-  assert.ok(sw.includes('budget-preview-pwa-v60'));
+  assert.ok(html.includes('budget-preview-pwa-v61'));
+  assert.ok(sw.includes('budget-preview-pwa-v61'));
 }
 
 {
@@ -951,4 +951,28 @@ assert.equal(restoreMode('account',false,false),false);
   assert.equal(api.readLastViewedBudget('owner').id,'personal');
   assert.ok(html.includes('await activateCloudForCurrentBudget();assertStartupCloudReady();'));
   assert.ok(html.includes("selectLastViewedBudget(spacesStore.spaces,preferred,'account',state.id)"));
+}
+
+{
+  const values=new Map(),scope={uid:'owner',projectId:'p'};
+  const ctx=vm.createContext({accountUser:{uid:'owner'},accountClient:{auth:{currentUser:{uid:'owner'}},config:{projectId:'p'}},accountWorkspace:null,
+    spacesStore:{spaces:[{id:'same',name:'Shared',type:'shared',currency:'UAH'}]},temporaryWelcomeBudgets:new WeakSet(),
+    normalizeCurrency:x=>x||'UAH',scopedBudgetKey:(key,s)=>s?s.uid+':'+key:key,SPACES_STORE_KEY:'spaces',CLOUD_SETTINGS_KEY:'cloud',
+    localStorage:{getItem:k=>values.get(k)||null},loadCloudSettings:()=>({config:{}}),accountIdentityMatches:()=>true});
+  values.set('owner:spaces',JSON.stringify({spaces:[{id:'same',name:'Personal',type:'personal',currency:'EUR'}]}));
+  values.set('owner:cloud_space_v2_same',JSON.stringify({kind:'account',config:{},docId:'a'.repeat(64)}));
+  values.set('spaces',JSON.stringify(ctx.spacesStore));
+  const api=vm.runInContext(between('    let unifiedPrivateCatalog=', '    async function refreshUnifiedBudgetCatalogue(')+'\n({unifiedBudgetRows,budgetCatalogueRows})',ctx);
+  assert.equal(api.unifiedBudgetRows().length,2);
+  assert.equal(api.unifiedBudgetRows()[0].mode,'account');
+  assert.equal(api.unifiedBudgetRows()[1].mode,'device');
+  ctx.accountClient.auth.currentUser.uid='other';
+  assert.equal(api.unifiedBudgetRows().length,1);
+  ctx.accountClient.auth.currentUser.uid='owner';ctx.accountWorkspace=scope;ctx.spacesStore={spaces:[{id:'same',name:'Personal',type:'personal'}]};
+  assert.equal(api.unifiedBudgetRows().length,2);
+  assert.equal(api.unifiedBudgetRows()[1].name,'Shared');
+  assert.ok(html.includes('data-space-mode="\${sp.mode}"'));
+  assert.ok(html.includes('if(state.id!==id||(accountWorkspace?\'account\':\'device\')!==mode)return false;'));
+  assert.ok(html.includes('if(!leaveAccountWorkspace(false,false,true))return false;'));
+  assert.ok(html.includes("if(privateAvailable)select.add(new Option('Личное облако Google','account'));"));
 }
