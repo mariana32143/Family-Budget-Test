@@ -559,7 +559,7 @@ assert.ok(html.includes('pendingLocalSync||cloudConnectionState!==\'connected\'|
 const restoreMode=vm.runInNewContext(between('    function shouldRestoreAccountMode(', '    function renderGoogleAccount(')+'\nshouldRestoreAccountMode');
 assert.equal(restoreMode('account',true,true),true);
 assert.equal(restoreMode('device',false,true),false);
-assert.equal(restoreMode('',true,true),false);
+assert.equal(restoreMode('',true,true),true);
 assert.equal(restoreMode('',false,true),true);
 assert.equal(restoreMode('account',false,false),false);
 
@@ -766,7 +766,7 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('categoryVisual(cat)'));
   assert.ok(html.includes("document.querySelector('.sheet-backdrop.open,dialog[open]')"));
   assert.ok(html.includes('pendingLocalSync||syncConflictInfo||localSaveFailed'));
-  assert.ok(html.includes("const APP_VERSION='1.6.8'"));
+  assert.ok(html.includes("const APP_VERSION='1.6.9'"));
 }
 
 {
@@ -806,8 +806,8 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('.text-sm {font-size:15px;line-height:1.45}'));
   assert.ok(html.includes('select, textarea {font-size:16px;line-height:1.45}'));
   assert.ok(html.includes('font-size:clamp(11px,3vw,13px)'));
-  assert.ok(html.includes('budget-preview-pwa-v58'));
-  assert.ok(sw.includes('budget-preview-pwa-v58'));
+  assert.ok(html.includes('budget-preview-pwa-v59'));
+  assert.ok(sw.includes('budget-preview-pwa-v59'));
 }
 
 {
@@ -833,7 +833,7 @@ assert.equal(restoreMode('account',false,false),false);
   assert.ok(html.includes('leaveAccountWorkspace(false,true)'));
   assert.ok(html.includes('id="deviceJoinBudgetBtn"'));
   assert.ok(html.includes('id="deviceReturnGoogleBtn"'));
-  assert.ok(html.includes('if(explicitDeviceBudgets&&!invitationAccepted)openDeviceBudgetWorkspace()'));
+  assert.ok(html.includes('if(startupIntent.deviceLink&&!startupIntent.invitation)openDeviceBudgetWorkspace()'));
   assert.ok(html.includes('const projects=availableDeviceCloudProjects()'));
   assert.ok(html.includes('projectId?availableDeviceCloudProjects().get(projectId)'));
 }
@@ -906,4 +906,22 @@ assert.equal(restoreMode('account',false,false),false);
   assert.equal(helpers.parseApplePayRaw('ANDROID|REVIEW|monobank|1.00|UAH|2026-12-14|1234567890'),null);
   assert.ok(html.includes('titleInput.value=data.source'));
   assert.ok(rules.includes('[A-Za-zА-Яа-яІіЇїЄєҐґ0-9 .&()_+-]{0,79}'));
+}
+
+{
+  const choose=vm.runInNewContext(between('    function shouldRestoreAccountMode(', '    function sharedRegistryRecord(')+'\nchooseStartupWorkspace');
+  assert.equal(choose({uid:'owner',mode:'',deviceLink:false,invitation:false}),'account');
+  assert.equal(choose({uid:'owner',mode:'account',deviceLink:false,invitation:false}),'account');
+  assert.equal(choose({uid:'owner',mode:'device',deviceLink:false,invitation:false}),'device');
+  assert.equal(choose({uid:'owner',mode:'account',deviceLink:true,invitation:false}),'device');
+  assert.equal(choose({uid:'owner',mode:'account',deviceLink:false,invitation:true}),'device');
+  assert.equal(choose({uid:null,mode:'account',deviceLink:false,invitation:false}),'guest');
+  assert.ok(html.includes('data-startup="true"'));
+  assert.ok(html.includes('await initializeGoogleAccount(readAccountConfig());'));
+  assert.ok(html.includes("if(!await openGoogleAccountBudgets())throw Error('ACCOUNT_NOT_READY');"));
+  assert.ok(html.includes("rememberWorkspaceMode('device',true)"));
+  assert.ok(!html.includes('JSON.stringify(state)===initialPayload'));
+  assert.ok(html.includes('(enteringAccount||found.id!==state.id)'));
+  assert.ok(html.includes('else void startInitialWorkspace();'));
+  assert.ok(html.includes("window.addEventListener('pageshow'"));
 }
