@@ -869,7 +869,7 @@ assert.equal(restoreMode('account',false,false),false);
   assert.equal(review.amount,10.5);
   assert.equal(review.source,'android-beta');
   assert.equal(helpers.applePayCanAuto({...review,merchant:'Lidl'},{enabled:true,auto:true,platform:'android-beta'},{currency:'UAH',monthKey:'2026-12'}),false);
-  for(const invalid of ['ANDROID|REVIEW|monobank|-10|UAH|2026-12-11','ANDROID|REVIEW|monobank|10|USD|2026-12-11','ANDROID|REVIEW|monobank|10|UAH|2026-12-11|extra','ANDROID|REVIEW|monobank|0|UAH|2026-12-11'])assert.equal(helpers.parseApplePayRaw(invalid),null);
+  for(const invalid of ['ANDROID|REVIEW|monobank|-10|UAH|2026-12-11','ANDROID|REVIEW|monobank|10|USD|2026-12-11','ANDROID|REVIEW|monobank|10|UAH|2026-12-11|extra|unexpected','ANDROID|REVIEW|monobank|0|UAH|2026-12-11'])assert.equal(helpers.parseApplePayRaw(invalid),null);
   assert.ok(rules.includes('match /androidBetaAccess/{uid}'));
   assert.ok(rules.includes('allow list, create, update, delete: if false;'));
   assert.ok(rules.includes('androidBetaEnabled(uid)'));

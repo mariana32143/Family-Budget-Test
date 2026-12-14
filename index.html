@@ -3838,6 +3838,7 @@ html[data-accent]:not([data-accent="default"]) input:focus-visible, html[data-ac
     function parseApplePayRaw(raw){
       if(typeof raw!=='string'||raw.length>500)return null;
       if(raw.startsWith('ANDROID|')){
+        if(/[\r\n]/.test(raw))return null;
         const match=raw.match(/^ANDROID\|(TEST|REVIEW)\|(monobank|Privat24)\|([0-9]{1,9}(?:[.,][0-9]{1,2})?)\|UAH\|([0-9]{4}-[0-9]{2}-[0-9]{2})(?:\|([A-Za-zА-Яа-яІіЇїЄєҐґ][A-Za-zА-Яа-яІіЇїЄєҐґ0-9 .&()_+-]{0,79}))?$/);
         if(!match||!validPurchaseDate(match[4]))return null;
         const amount=parseApplePayAmount(match[3],'UAH');
