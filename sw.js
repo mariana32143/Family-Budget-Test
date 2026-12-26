@@ -1,5 +1,5 @@
-const CACHE_NAME = 'budget-preview-pwa-v61';
-const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'budget-preview-pwa-v62';
+const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg', './i18n.js?v=1.6.12'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
   self.skipWaiting();
